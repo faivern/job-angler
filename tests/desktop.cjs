@@ -73,7 +73,7 @@ async function main() {
     page = await app.firstWindow({ timeout: 10000 });
     const errors = [];
     page.on("pageerror", (err) => errors.push(err.message));
-    page.setDefaultTimeout(4500);
+    page.setDefaultTimeout(10000);
     const click = (name) =>
       page.getByRole("button", { name, exact: true }).first().click();
     const loc = (q) => page.locator(q).first();
@@ -228,14 +228,20 @@ async function main() {
       "Example Person\nSoftware engineer with Python experience",
     );
     await click("Save and continue");
-    await loc("dialog textarea").fill("Dear hiring team");
+    // Saving each document waits for an IPC round trip. Target the new
+    // field so a slow machine cannot write the letter into the résumé.
+    await page
+      .getByPlaceholder(/Paste your general cover letter/)
+      .fill("Dear hiring team");
     await click("Save and continue");
     await click("Finish setup");
+    await loc("dialog").waitFor({ state: "detached" });
     await loc(".job .save").click();
     await loc(".job .marked").waitFor();
     await click("Notes");
     await loc(".notes textarea").fill("Follow up Tuesday");
     await click("Save notes");
+    await page.getByText("Notes saved", { exact: true }).waitFor();
     await click("Overview");
     await click("Tailor with AI");
     await loc(".draft").fill(
@@ -249,10 +255,10 @@ async function main() {
       dialog.showOpenDialog = async () => ({ filePaths: [filePath] });
     }, pdf);
     await click("PDF");
-    await page.waitForTimeout(1000);
+    await page.getByText("Document exported", { exact: true }).waitFor();
     assert.ok(fs.statSync(pdf).size > 500);
     await click("Save drafts");
-    await loc(".nav").filter({ hasText: "Job feed" }).waitFor();
+    await loc("dialog").waitFor({ state: "detached" });
     await page.locator(".nav").filter({ hasText: "Applications" }).click();
     await loc(".job").waitFor();
     assert.equal(await page.locator(".job").count(), 1);
@@ -315,6 +321,7 @@ async function main() {
     const years = page.getByLabel("Maximum years");
     await years.selectOption("1");
     await click("Save preferences");
+    await page.getByText("Preferences saved", { exact: true }).waitFor();
     await page.locator(".nav").filter({ hasText: "Job feed" }).click();
     await loc(".job").waitFor();
     assert.equal(await page.locator(".job").count(), 1);
