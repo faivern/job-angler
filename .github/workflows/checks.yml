@@ -1,0 +1,24 @@
+name: Check Job Angler
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  desktop:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run package
+      - name: Check packaged UI and MCP bridge
+        shell: pwsh
+        run: |
+          $env:SCOUT_TEST_EXE = (Resolve-Path "release/Job Angler-win32-x64/Job Angler.exe").Path
+          $env:SCOUT_TEST_BRIDGE = (Resolve-Path "release/Job Angler-win32-x64/resources/job-angler-mcp.cjs").Path
+          node --test tests/bridge.test.cjs
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          node tests/desktop.cjs

@@ -1,0 +1,232 @@
+#launch {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  z-index: 20;
+  user-select: none;
+  background:
+    radial-gradient(
+      ellipse at 50% 49%,
+      light-dark(#ffffff, #1c1f22) 0%,
+      light-dark(#f9fbff, #151618) 42%,
+      transparent 76%
+    ),
+    linear-gradient(
+      150deg,
+      light-dark(#edf4ff, #0d0e10),
+      light-dark(#f7faff, #111214) 48%,
+      light-dark(#e5efff, #0b0c0e)
+    );
+}
+#launch::before,
+#launch::after {
+  content: "";
+  position: absolute;
+  width: 120vmax;
+  height: 62vmax;
+  border-radius: 50%;
+  background: repeating-radial-gradient(
+    closest-side,
+    transparent 0 calc(4% - 1px),
+    light-dark(#527ef31f, #9cdcff1a) calc(4% - 0.5px) 4%
+  );
+  mask-image: radial-gradient(closest-side, #000 40%, transparent 100%);
+}
+#launch::before {
+  left: -70vmax;
+  bottom: -45vmax;
+  transform: rotate(18deg);
+}
+#launch::after {
+  right: -70vmax;
+  bottom: -42vmax;
+  transform: rotate(-22deg);
+}
+.launchBrand {
+  text-align: center;
+  position: relative;
+  margin-top: -3vh;
+  display: grid;
+  justify-items: center;
+  animation: launchEnter 560ms cubic-bezier(0.15, 0.83, 0.3, 1) both;
+}
+.launchMark {
+  position: relative;
+  width: 108px;
+  height: 108px;
+  overflow: hidden;
+  border-radius: 24%;
+  background: linear-gradient(145deg, #266bff, #0b3fe3 54%, #0221b9);
+  box-shadow:
+    inset 0 1px 2px #ffffff57,
+    0 6px 12px #194ed41a,
+    0 20px 34px -10px #0e4de768;
+  animation: launchFloat 2.8s ease-in-out infinite;
+}
+.launchMark svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.launchCatch {
+  transform-origin: 376px 87px;
+  animation: launchSwing 2.4s ease-in-out infinite;
+}
+.launchMark::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    110deg,
+    transparent 20%,
+    #ffffff30 48%,
+    transparent 70%
+  );
+  animation: launchGleam 2.8s ease-in-out infinite;
+}
+.launchWater {
+  position: absolute;
+  width: 340px;
+  height: 60px;
+  top: 85px;
+}
+.launchWater i {
+  position: absolute;
+  inset: 0;
+  border: 1.5px solid light-dark(#6697fa, var(--sky));
+  border-radius: 50%;
+  animation: launchWave 2.7s ease-out infinite;
+}
+.launchWater i:nth-child(2) {
+  animation-delay: -0.9s;
+}
+.launchWater i:nth-child(3) {
+  animation-delay: -1.8s;
+}
+.launchName {
+  margin-top: 44px;
+  font:
+    740 36px/1.2 "Inter Variable",
+    "Segoe UI",
+    sans-serif;
+  color: light-dark(#152746, #f1f2f4);
+  letter-spacing: -1.6px;
+}
+.launchLine {
+  position: relative;
+  margin-top: 24px;
+  width: 156px;
+  height: 3px;
+  overflow: hidden;
+  border-radius: 4px;
+  background: light-dark(#dfe9ff, #34373b);
+}
+.launchLine::before {
+  content: "";
+  position: absolute;
+  inset: 0 40% 0 0;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    light-dark(#2762ef, var(--sky)) 55%,
+    light-dark(#6ca8ff, #b9e8ff) 85%,
+    transparent
+  );
+  animation: launchFlow 1.2s ease-in-out infinite alternate;
+}
+@keyframes launchEnter {
+  from {
+    opacity: 0.12;
+    transform: translateY(12px) scale(0.93);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes launchFloat {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-7px);
+  }
+}
+@keyframes launchSwing {
+  0%,
+  100% {
+    transform: rotate(-6deg);
+  }
+  50% {
+    transform: rotate(5deg);
+  }
+}
+@keyframes launchWave {
+  from {
+    transform: scale(0.22);
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.64;
+  }
+  to {
+    transform: scale(1.05);
+    opacity: 0;
+  }
+}
+@keyframes launchGleam {
+  0% {
+    transform: translateX(-110%);
+  }
+  38%,
+  100% {
+    transform: translateX(110%);
+  }
+}
+@keyframes launchFlow {
+  from {
+    transform: translateX(-24%);
+  }
+  to {
+    transform: translateX(94%);
+  }
+}
+body:has(#launch) .frame {
+  position: relative;
+  z-index: 21;
+}
+#root .launchFrame .frame {
+  position: fixed;
+  inset: 0 0 auto;
+  margin: 0;
+}
+.launchError {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  height: 100vh;
+  padding: 40px;
+  text-align: center;
+}
+.launchError p {
+  max-width: 560px;
+  overflow-wrap: anywhere;
+}
+@media (prefers-reduced-motion: reduce) {
+  #launch *,
+  #launch *::before,
+  #launch *::after {
+    animation: none;
+  }
+  .launchWater,
+  .launchLine,
+  .launchMark::after {
+    display: none;
+  }
+  .launchName {
+    margin-top: 32px;
+  }
+}
