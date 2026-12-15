@@ -1,10 +1,16 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, {
+  useEffect,
+  useEffectEvent,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
+import { isPending, isTracked } from "../desktop/stages.mjs";
 import { createRoot } from "react-dom/client";
 import "@fontsource-variable/inter/index.css";
 import "./styles.css";
 import {
   BriefcaseBusiness,
-  Bookmark,
   Layers,
   Files,
   Sparkles,
@@ -34,7 +40,9 @@ import {
   AITools,
 } from "./forms";
 import { Feed } from "./feed";
-const feed = ["Job feed", "Saved jobs", "Applications"];
+import { SelectionMenu } from "./SelectionMenu";
+import { FetchBadge, RefreshControl } from "./RefreshControl";
+const feed = ["Job feed", "Applications"];
 const pages = {
   "Job map": React.lazy(() => import("./map")),
   Sources,
@@ -95,6 +103,7 @@ function App() {
     [selected, setSelected] = useState(""),
     [epoch, remount] = useState(0),
     [retrying, setRetrying] = useState(false),
+    [refresh, setRefresh] = useState(null),
     [msg, notify] = useState(),
     [, tick] = useState(0);
   const timer = useRef(),
@@ -137,12 +146,19 @@ function App() {
     setSelected(id);
     remount((x) => x + 1);
   }
+  // A desktop notification can outlive the card that generated it.
+  const selectNotification = useEffectEvent((id) => {
+    const job = data?.jobs.find(
+      (j) => j.id === id || j.variants?.some((v) => v.id === id),
+    );
+    go(job && !isPending(job) ? "Applications" : "Job feed", id);
+  });
   useEffect(() => {
     reload().catch((e) => notify({ text: e.message, error: true }));
     const off = window.jobAngler.listen((e) => {
       if (e.refresh) reload();
       if ("busy" in e) set((old) => (old ? { ...old, busy: e.busy } : old));
-      if (e.select) go("Job feed", e.select);
+      if (e.select) selectNotification(e.select);
     });
     const t = setInterval(() => tick((x) => x + 1), 20000);
     return () => {
@@ -183,19 +199,40 @@ function App() {
     }
   }
   async function sync(id) {
-    const res = await run("sync", { id });
-    if (res)
-      res.errors.length
-        ? toast(res.errors[0], true)
-        : toast(
-            res.checked
-              ? res.alerts.length
-                ? res.alerts.length + " new matches"
-                : "You’re up to date"
-              : "Add or enable a source first",
-          );
+    if (refresh || data.busy) return;
+    const started = Date.now();
+    notice.current?.hidePopover();
+    setRefresh({ started });
+    try {
+      const result = await api("sync", { id });
+      await reload();
+      if (!result.checked && !result.stopped) {
+        setRefresh(null);
+        toast("Add or enable a source first");
+        return;
+      }
+      setRefresh({ started, result });
+    } catch (e) {
+      setRefresh(null);
+      toast(e.message, true);
+    }
   }
   const ready = !!data || !!msg;
+  // Filter after duplicate grouping, without changing stored bookmarks or notes.
+  const pending = useMemo(() => data?.jobs.filter(isPending), [data?.jobs]);
+  const applications = useMemo(
+    () => data?.jobs.filter((j) => isTracked(j) || (j.saved && !j.hidden)),
+    [data?.jobs],
+  );
+  const workspace = useMemo(() => {
+    if (!data) return null;
+    const ids = new Set(pending.map((j) => j.id));
+    return {
+      ...data,
+      jobs: page === "Applications" ? applications : pending,
+      alerts: data.alerts.filter((a) => ids.has(a.job)),
+    };
+  }, [data, page, pending, applications]);
   useEffect(() => {
     if (ready) revealWorkspace();
   }, [ready]);
@@ -219,13 +256,10 @@ function App() {
         )}
       </div>
     );
-  const { jobs, boards, prefs, alerts, docs, busy } = data;
-  const saved = jobs.filter((j) => j.saved && !j.hidden).length,
-    applied = jobs.filter((j) => j.stage !== "Not applied").length;
+  const { boards, prefs, alerts, docs, busy } = workspace;
   const enabled = boards.filter((b) => b.enabled && !b.manual),
     errors = enabled.filter((b) => b.error).length;
-  const last = Math.max(0, ...enabled.map((b) => b.success)),
-    live = prefs.interval > 0 && enabled.length > 0 && errors < enabled.length;
+  const last = Math.max(0, ...enabled.map((b) => b.success));
   const complete = [
     docs.resume.trim(),
     docs.letter.trim(),
@@ -235,6 +269,11 @@ function App() {
   const add = () => open("add"),
     setup = () => open("setup"),
     close = () => open("");
+  function confirmRefresh(id) {
+    if (busy || refresh) return;
+    if (!enabled.length) return toast("Add or enable a source first");
+    open({ type: "refresh", id });
+  }
   const nav = (name, Icon, count) => (
     <button
       onClick={() => go(name)}
@@ -249,7 +288,7 @@ function App() {
   return (
     <Ctx.Provider
       value={{
-        data,
+        data: workspace,
         setAppearance,
         page,
         sourceView,
@@ -259,9 +298,10 @@ function App() {
         setup,
         go,
         toast,
+        reload,
         run,
         patch,
-        sync,
+        sync: confirmRefresh,
       }}
     >
       <div className="app">
@@ -273,8 +313,7 @@ function App() {
           <div className="group">Job search</div>
           {nav("Job feed", LayoutGrid)}
           {nav("Job map", Globe2)}
-          {nav("Saved jobs", Bookmark, saved)}
-          {nav("Applications", BriefcaseBusiness, applied)}
+          {nav("Applications", BriefcaseBusiness, applications.length)}
           <div className="group">Workspace</div>
           {nav("Sources", Layers, boards.length)}
           {nav("Documents", Files)}
@@ -311,12 +350,7 @@ function App() {
             <div>
               <div className="row">
                 <h1>{page}</h1>
-                {(feed.includes(page) || page === "Job map") && (
-                  <span className={"live " + (!live ? "off" : "")}>
-                    <i className="dot" />
-                    {live ? "Live" : "Paused"}
-                  </span>
-                )}
+                {(feed.includes(page) || page === "Job map") && <FetchBadge />}
               </div>
               <div className="subtitle">
                 {busy ? (
@@ -356,9 +390,13 @@ function App() {
             >
               {unread > 0 ? <b /> : null}
             </Button>
-            <Button icon={RefreshCw} busy={busy} onClick={() => sync()}>
-              Refresh
-            </Button>
+            <RefreshControl
+              refresh={refresh}
+              finish={setRefresh}
+              start={confirmRefresh}
+            >
+              <WindowControls />
+            </RefreshControl>
             <Button icon={Plus} className="primary" onClick={add}>
               Add source
             </Button>
@@ -368,6 +406,42 @@ function App() {
           </React.Suspense>
         </main>
       </div>
+      {!refresh && <SelectionMenu />}
+      {modal.type === "refresh" && (
+        <Modal
+          title={modal.id ? "Refresh this source?" : "Refresh jobs now?"}
+          close={close}
+        >
+          <p>
+            {modal.id
+              ? "Check " + enabled.find((b) => b.id === modal.id)?.name
+              : "Check " +
+                enabled.length.toLocaleString("en-US") +
+                (enabled.length === 1
+                  ? " enabled source"
+                  : " enabled sources")}{" "}
+            for jobs now?{" "}
+            {!modal.id &&
+              enabled.length > 10 &&
+              "This can send many requests. "}
+            The workspace will pause until the refresh finishes or you stop it.
+          </p>
+          <div className="footer">
+            <Button onClick={close}>Cancel</Button>
+            <Button
+              className="primary"
+              icon={RefreshCw}
+              disabled={busy}
+              onClick={() => {
+                close();
+                sync(modal.id);
+              }}
+            >
+              Refresh now
+            </Button>
+          </div>
+        </Modal>
+      )}
       {modal === "setup" && <Setup close={close} />}
       {modal === "add" && <Add close={close} />}
       {modal === "alerts" && (
@@ -382,7 +456,7 @@ function App() {
                 </button>
               </div>
               {alerts.map((a) => {
-                const j = jobs.find((j) => j.id === a.job);
+                const j = pending.find((j) => j.id === a.job);
                 return (
                   <button
                     className="alert"
@@ -409,7 +483,7 @@ function App() {
             <Empty icon={Bell} title="You’re all caught up">
               <p>
                 New matches will appear here after the first sync.{" "}
-                {live
+                {workspace.nextFetchAt !== null
                   ? "Job Angler checks every " + prefs.interval + " minutes."
                   : "Automatic checking is paused."}
               </p>

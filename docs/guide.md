@@ -8,11 +8,31 @@ If you have the portable build, keep its files together and open **Job Angler.ex
 
 1. Choose **Set up Job Angler** in the sidebar. Import a text-based PDF, DOCX, Markdown or text file, or paste your résumé and cover letter. Check extracted text, especially columns. Scanned pages need OCR elsewhere.
 2. Keep the starter boards you like and add links to other public sources. Open **Sources** to check errors, pause a board or remove it.
-3. In **Settings**, edit preferred locations, keywords and update frequency. The default recommendation order favors Stockholm, Sweden, Europe and EMEA. It also weighs freshness, remote work and employer variety. Choose **Newest** for publication order or **Recently found** for discovery order.
+3. In **Settings**, edit [search preferences](preferences.png) and update frequency. The default recommendation order favors Stockholm, Sweden, Europe and EMEA. It also weighs freshness, remote work and employer variety. Choose **Newest** for publication order or **Recently found** for discovery order.
 4. Use **Ctrl K** for search and the arrow keys to browse. Bookmark interesting roles. The status menu on each listing moves applications from preparation through interview and offer. Notes and drafts stay with the posting.
 5. Choose **Tailor with AI**, review both drafts and save. Export the active document as PDF or text. **Apply now** opens the employer’s page. Submission and status changes remain under your control.
 
 Use the moon or sun in the header to switch themes. In **Settings → Appearance**, choose **System** to follow Windows, or set **Light** or **Dark** independently. The app saves the choice locally and applies it to the startup screen. [Preview light mode](feed.png).
+
+## Refreshing jobs
+
+The timer beside the page title counts down to the next automatic fetch. Hover over it for the local time. Each source follows its own last check and any retry delay. Change the interval in **Settings → Automatic updates** or choose **Manual only**.
+
+Choose **Refresh** for all enabled sources, or refresh one board in **Sources**. Review the scope and choose **Refresh now** to start. **Cancel** or **Esc** closes the prompt without starting a manual check. The workspace pauses while the [progress screen](refresh.png) shows completed source checks, including failed checks. **Jobs fetched** counts distinct listing IDs before filtering and merging similar posts. **New matches** shows how many new alerts remain after those steps.
+
+**Stop refresh** cancels outstanding requests and keeps completed updates. Scheduled checks show progress in the header so you can keep writing. Windows reduced motion settings turn off the animation.
+
+## Copying text
+
+Highlight text to show **Copy**. In editable fields, you can also cut or replace a selection. Right-click a text field to paste or select all. Press **Esc** or click elsewhere to dismiss the menu. Password fields keep their standard keyboard shortcuts.
+
+## Tracking applications
+
+Bookmark a job to keep it in [Applications](applications.png) without changing its status. Use **Filters → Bookmarks only** to see your shortlist. Manually entered postings appear here too.
+
+Choose **Applied** on a job to move its card to **Applications**. The feed selects the next job and updates its counts. Submitted jobs stay out of the feed and map through interview, offer, rejection or withdrawal. You can still open their notes and drafts in **Applications**.
+
+**Preparing** keeps a job in both the feed and Applications. To undo an application, choose **Not applied** in Applications. A matching live job returns to the feed and any bookmark is preserved.
 
 ## Listing age
 
@@ -32,7 +52,7 @@ Select **Sweden** for jobs available in Sweden or **Abroad** for jobs with a kno
 
 ## Job map
 
-Open **Job map** to explore the latest matching jobs across Sweden or on a [rotating globe](globe.png). The map uses a charcoal background in both themes. Switch between density and pins, filter by field, work mode, experience or posting date, and select a marker or search the ranked city list. The job details window supports the same actions as the feed. Drag to pan, scroll to zoom, or focus the map and use the arrow keys, +, − and Home.
+Open **Job map** to explore the latest matching jobs across Sweden or on a [rotating globe](globe.png). Both views follow the app’s light, dark or system appearance. Changing themes keeps the current zoom, filters and city selection. Switch between density and pins, filter by field, work mode, experience or posting date, and select a marker or search the ranked city list. The job details window supports the same actions as the feed. Drag to pan, scroll to zoom, or focus the map and use the arrow keys, +, − and Home.
 
 ![Swedish job density and city rankings with sample jobs](map.png)
 
@@ -44,7 +64,7 @@ Map rendering and place lookup run locally with no map API key or device locatio
 
 The default experience range is **0–3 years**. Change it in **Settings → Experience**. Job Angler checks English and Swedish titles and descriptions locally. Recommended sorting prioritizes explicit zero-experience and entry roles, then preferred qualifications and then required experience. A 2–5 year range counts as two. A senior title or a higher mandatory minimum takes priority over a junior keyword. Each card shows an estimate and the detail view shows the evidence.
 
-Use **Experience unknown** for relevant listings with insufficient evidence. These stay outside the default feed and alerts. Choose **Any** in settings to disable the limit. Saved jobs and applications remain accessible. The MCP tool `search_jobs` supports `view: "unknown"` separately from the default filtered feed. Classification uses text rules, so check the original posting before applying.
+Use **Experience unknown** for relevant listings with insufficient evidence. These stay outside the default feed and alerts. Choose **Any** in settings to disable the limit. Bookmarks and tracked jobs remain accessible in Applications. The MCP tool `search_jobs` supports `view: "unknown"` separately from the default filtered feed. Classification uses text rules, so check the original posting before applying.
 
 ## Swedish public sector
 
@@ -77,7 +97,9 @@ Job Angler checks up to three direct sources concurrently alongside a shared emp
 
 Use the search field in **Sources** to find a company, URL or provider. Filter by direct sources, employer watches, browser imports, sync errors or paused sources. Employer watches scan the latest Swedish Data/IT postings on each scheduled refresh and rescan up to 10,000 listings daily. Short names require an exact match after normalization. Longer names can also match a company prefix. Recruiting agencies and alternate legal names can affect coverage. Job Angler does not connect to your inbox.
 
-Search and skill tags use text rules and can miss or misclassify jobs. The default fields include English and Swedish titles. Add comma-separated inclusion and exclusion keywords, use custom-only matching or show every role. Changing preferences also changes future alerts. No AI service receives your feed for ranking.
+Search and skill tags use text rules and can miss or misclassify jobs. Under **Settings → Search preferences**, select individual fields or use custom keywords only. Matching recognizes Swedish and English titles, including systemutvecklare, IT-forensiker and kravanalytiker. Any included keyword can qualify a role. Exclusions take priority. Preferred locations affect ranking. Your choices apply to future alerts.
+
+Search fields, keywords, preferred locations and experience limits save automatically to **search-preferences.json** in the local storage folder shown in Settings. Job Angler reads the file at startup and keeps a copy in SQLite. The file contains no API key or application documents. Use **Save preferences** for notification and interval changes. No AI service receives your feed for ranking.
 
 Use feeds you are permitted to access and choose a polling interval suitable for the source. Most connectors parse HTML or structured public data. Infuse Talent and Avielu render in isolated, temporary Electron windows that allow only their configured page assets and listing requests. These two feeds require the desktop app. Job Angler does not use your browser cookies, sign in or solve CAPTCHAs.
 

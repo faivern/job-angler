@@ -101,6 +101,9 @@ watch-names*
 !docs/feed-dark.png
 !docs/map.png
 !docs/globe.png
+!docs/applications.png
+!docs/preferences.png
+!docs/refresh.png
 
 # Development, test and operating system artifacts
 *.log

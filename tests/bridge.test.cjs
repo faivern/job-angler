@@ -71,8 +71,38 @@ test(
             .kind,
           "unknown",
         );
-        await call("track_job", { id, saved: true, stage: "Interview" });
-        assert.equal(s.job(id).stage, "Interview");
+        await call("track_job", { id, saved: true, stage: "Preparing" });
+        assert.equal((await call("search_jobs", { view: "saved" })).total, 1);
+        assert.equal((await call("search_jobs", { view: "feed" })).total, 1);
+        for (const stage of [
+          "Applied",
+          "Interview",
+          "Offer",
+          "Rejected",
+          "Withdrawn",
+        ]) {
+          await call("track_job", { id, stage });
+          assert.equal(s.job(id).stage, stage);
+          for (const view of ["feed", "saved", "all"])
+            assert.ok(
+              !(await call("search_jobs", { view })).jobs.some(
+                (j) => j.id === id,
+              ),
+            );
+          assert.equal(
+            (await call("search_jobs", { view: "applications" })).jobs[0].stage,
+            stage,
+          );
+        }
+        await call("track_job", { id, stage: "Not applied" });
+        assert.equal(
+          (await call("search_jobs", { view: "applications" })).total,
+          0,
+        );
+        assert.equal(
+          (await call("search_jobs", { view: "saved" })).jobs[0].id,
+          id,
+        );
         await call("save_drafts", { id, resume: "one", letter: "two" });
         assert.equal(!!(await call("get_job", { id })).drafts, shared);
         if (shared)

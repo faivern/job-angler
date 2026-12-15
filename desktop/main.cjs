@@ -12,8 +12,9 @@ const {
 } = require("electron");
 const path = require("node:path");
 const fs = require("node:fs/promises");
-const { dbOpen, folder, defaults, checkPeriod } = require("./store.cjs");
+const { dbOpen, folder, defaults, nextFetchAt } = require("./store.cjs");
 const { safeUrl } = require("./sources.cjs");
+const { restorePreferences, savePreferences } = require("./preferences.cjs");
 if (process.env.SCOUT_HOME) {
   const profile = path.resolve(folder, "desktop-profile");
   require("node:fs").mkdirSync(profile, { recursive: true });
@@ -25,10 +26,9 @@ if (process.env.SCOUT_HOME) {
 if (!app.requestSingleInstanceLock()) {
   app.quit();
 } else {
-  let win,
-    store,
-    version,
-    active = 0;
+  let win, store, version, manual;
+  const active = new Map();
+  const currentProgress = () => active.values().next().value ?? null;
   const icon = path.join(__dirname, "../public/job-angler.ico");
   const appearances = ["light", "dark", "system"];
   const windowColor = () =>
@@ -46,11 +46,36 @@ if (!app.requestSingleInstanceLock()) {
   function event(data) {
     if (win && !win.isDestroyed()) win.webContents.send("update", data);
   }
-  async function sync(id, due = false, publicOnly = false) {
-    active++;
+  async function sync(id, due = false, publicOnly = false, foreground = false) {
+    if (foreground && active.size) throw Error("A refresh is already running.");
+    const controller = new AbortController();
+    if (foreground) manual = controller;
+    let timer;
+    function sendProgress() {
+      clearTimeout(timer);
+      timer = null;
+      const progress = active.get(controller);
+      if (!progress || progress !== currentProgress()) return;
+      event({ progress });
+      if (foreground && !win.isDestroyed())
+        win.setProgressBar(
+          progress.checked ? progress.checked / progress.total : 2,
+        );
+    }
+    function onProgress(progress) {
+      const previous = active.get(controller);
+      active.set(controller, progress);
+      if (currentProgress() !== progress) return;
+      if (progress.phase !== previous?.phase) sendProgress();
+      else timer ??= setTimeout(sendProgress, 100);
+    }
+    active.set(controller, null);
     event({ busy: true });
     try {
-      const r = await store.sync(id, due, require("./render.cjs"), publicOnly);
+      const r = await store.sync(id, due, require("./render.cjs"), publicOnly, {
+        signal: controller.signal,
+        onProgress,
+      });
       if (
         r.alerts.length &&
         store.settings().notify &&
@@ -73,8 +98,15 @@ if (!app.requestSingleInstanceLock()) {
       }
       return r;
     } finally {
-      active--;
-      event({ busy: active !== 0, refresh: true });
+      clearTimeout(timer);
+      active.delete(controller);
+      if (foreground) {
+        manual = null;
+        if (!win.isDestroyed()) win.setProgressBar(-1);
+      }
+      // The manual caller awaits its own snapshot before releasing the workspace.
+      event({ busy: active.size > 0, refresh: !foreground });
+      if (!foreground || active.size) event({ progress: currentProgress() });
     }
   }
   async function generate(id) {
@@ -209,7 +241,8 @@ if (!app.requestSingleInstanceLock()) {
         return {
           ...store.snapshot(),
           appearance: nativeTheme.themeSource,
-          busy: active > 0,
+          busy: active.size > 0,
+          progress: currentProgress(),
           folder,
           config: JSON.stringify(
             {
@@ -248,15 +281,6 @@ if (!app.requestSingleInstanceLock()) {
         const p = store.settings();
         for (const field of Object.keys(defaults))
           if (typeof a[field] === typeof defaults[field]) p[field] = a[field];
-        if (
-          !Number.isInteger(p.maxYears) ||
-          !Number.isInteger(p.minYears) ||
-          p.minYears < 0 ||
-          p.maxYears > 50 ||
-          p.maxYears < -1 ||
-          (p.maxYears !== -1 && p.maxYears < p.minYears)
-        )
-          throw Error("Choose a valid experience range.");
         if (![0, 2, 5, 10, 15, 30, 60].includes(p.interval))
           throw Error("Invalid interval");
         if (a.apiKey?.trim()) {
@@ -267,7 +291,7 @@ if (!app.requestSingleInstanceLock()) {
             safeStorage.encryptString(a.apiKey.trim()).toString("base64"),
           );
         } else if (a.forget) store.write("key", null);
-        store.write("settings", p);
+        savePreferences(folder, store, p);
         break;
       }
       case "savePosting":
@@ -290,7 +314,10 @@ if (!app.requestSingleInstanceLock()) {
         if (a.on) sync(a.id).catch(console.error);
         break;
       case "sync":
-        return sync(a.id);
+        return sync(a.id, false, false, true);
+      case "stopSync":
+        manual?.abort();
+        break;
       case "importLinks":
         return store.importLinks(a.id, clipboard.readHTML().slice(0, 5000000));
       case "seen":
@@ -303,6 +330,12 @@ if (!app.requestSingleInstanceLock()) {
         break;
       case "copy":
         clipboard.writeText(String(a.text));
+        break;
+      case "cut":
+        win.webContents.cut();
+        break;
+      case "paste":
+        win.webContents.paste();
         break;
       case "open":
         await shell.openExternal(safeUrl(a.url));
@@ -326,6 +359,14 @@ if (!app.requestSingleInstanceLock()) {
   }
   app.whenReady().then(() => {
     store = dbOpen();
+    try {
+      restorePreferences(folder, store);
+    } catch (error) {
+      console.error(
+        "Could not restore search preferences. Using the database copy.",
+        error,
+      );
+    }
     const appearance = store.read("appearance", "system");
     nativeTheme.themeSource = appearances.includes(appearance)
       ? appearance
@@ -377,18 +418,9 @@ if (!app.requestSingleInstanceLock()) {
         event({ refresh: true });
       }
       const p = store.settings();
-      if (
-        !active &&
-        p.interval &&
-        store
-          .boards()
-          .some(
-            (b) =>
-              b.enabled &&
-              !b.manual &&
-              Date.now() - b.checked >= checkPeriod(b, p),
-          )
-      )
+      if (active.size || !p.interval) return;
+      const next = nextFetchAt(store.boards(), p);
+      if (next !== null && next <= Date.now())
         sync(null, true).catch(console.error);
     };
     check();

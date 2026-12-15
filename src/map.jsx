@@ -1,4 +1,10 @@
-import React, { useState, useLayoutEffect, useMemo, useRef } from "react";
+import React, {
+  useState,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useSyncExternalStore,
+} from "react";
 import {
   Map,
   Globe2,
@@ -36,6 +42,11 @@ import {
 import "./map.css";
 
 const day = 86400000;
+const theme = window.matchMedia("(prefers-color-scheme: dark)");
+function watchTheme(listener) {
+  theme.addEventListener("change", listener);
+  return () => theme.removeEventListener("change", listener);
+}
 const blank = { q: "", mode: "", level: "", days: "", category: "" };
 const names = (list) => list.map((x) => x.name).join(", ");
 const format = ([x, y]) =>
@@ -62,7 +73,16 @@ function hit(groups, [x, y]) {
   );
 }
 
-function Atlas({ sweden, cities, view, setView, selected, select, info }) {
+function Atlas({
+  sweden,
+  cities,
+  view,
+  setView,
+  selected,
+  select,
+  info,
+  dark,
+}) {
   const base = useRef(),
     dots = useRef(),
     drag = useRef(null);
@@ -86,12 +106,12 @@ function Atlas({ sweden, cities, view, setView, selected, select, info }) {
   );
   const hover = mouse && hit(groups, mouse);
   useLayoutEffect(() => {
-    if (w && h) drawBase(base.current, w, h, view, sweden);
-  }, [w, h, view, sweden]);
+    if (w && h) drawBase(base.current, w, h, view, sweden, dark);
+  }, [w, h, view, sweden, dark]);
   useLayoutEffect(() => {
     if (w && h)
-      drawPoints(dots.current, w, h, groups, density, selected, hover);
-  }, [w, h, groups, density, selected, hover]);
+      drawPoints(dots.current, w, h, groups, density, selected, hover, dark);
+  }, [w, h, groups, density, selected, hover, dark]);
   const zoom = (factor, at) => {
     track(null);
     setView(zoomAt(p, view, sweden, factor, at));
@@ -232,7 +252,7 @@ function Atlas({ sweden, cities, view, setView, selected, select, info }) {
             [30, "30+"],
           ].map(([n, label]) => (
             <span key={n}>
-              <i style={{ background: color(n) }} />
+              <i style={{ background: color(n, dark) }} />
               {label}
             </span>
           ))}
@@ -305,6 +325,7 @@ const normalize = (s) =>
   s.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "");
 export default function JobMap() {
   const { data } = useApp();
+  const dark = useSyncExternalStore(watchTheme, () => theme.matches);
   const [sweden, scope] = useState(true),
     [view, setView] = useState(() => initialView(true));
   const [f, filter] = useState(blank),
@@ -431,7 +452,7 @@ export default function JobMap() {
               </button>
             </div>
             <Atlas
-              {...{ sweden, cities, view, setView, selected, select }}
+              {...{ sweden, cities, view, setView, selected, select, dark }}
               info={() => info(true)}
             />
           </div>
@@ -478,7 +499,7 @@ export default function JobMap() {
                             width:
                               (100 * c.jobs.length) / cities[0].jobs.length +
                               "%",
-                            background: color(c.jobs.length),
+                            background: color(c.jobs.length, dark),
                           }}
                         />
                       </i>

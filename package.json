@@ -1,7 +1,7 @@
 {
   "name": "job-angler",
   "productName": "Job Angler",
-  "version": "1.9.0",
+  "version": "1.14.0",
   "private": true,
   "description": "Personal job feed and application workspace",
   "author": "Job Angler contributors",

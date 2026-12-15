@@ -1,15 +1,14 @@
 .geoDashboard {
-  color-scheme: dark;
-  --line: #323337;
-  --sub: #aeb1b9;
+  --line: light-dark(#dce4ef, #323337);
+  --sub: light-dark(#536783, #aeb1b9);
 
   flex: 1;
   min-height: 0;
   display: flex;
   flex-direction: column;
-  background: #17181a;
-  color: #f4f5f7;
-  border: 1px solid #343539;
+  background: light-dark(#f6f9fd, #17181a);
+  color: light-dark(#172135, #f4f5f7);
+  border: 1px solid light-dark(#d6dfec, #343539);
   border-radius: 17px;
   overflow: hidden;
   font-size: 13px;
@@ -17,7 +16,7 @@
   box-shadow: 0 6px 14px #00000012;
 }
 .geoDashboard ::-webkit-scrollbar-thumb {
-  background: #45474c;
+  background: light-dark(#bdc9dc, #45474c);
 }
 .geoDashboard svg.lucide {
   width: 16px;
@@ -47,12 +46,12 @@
   padding: 14px 18px;
   gap: 9px;
   border-bottom: 1px solid var(--line);
-  background: #1b1c1f;
+  background: light-dark(#ffffff, #1b1c1f);
 }
 .geoSeg {
-  border: 1px solid #3b3d42;
+  border: 1px solid light-dark(#d7e1ef, #3b3d42);
   border-radius: 10px;
-  background: #101113ed;
+  background: light-dark(#f5f8ffed, #101113ed);
   padding: 3px;
   gap: 2px;
 }
@@ -69,18 +68,18 @@
 .geoTools button:hover,
 .geoDashboard button:hover,
 .geoChoice:hover {
-  color: white;
-  background: #2a2c30;
+  color: var(--ink);
+  background: light-dark(#eaf1ff, #2a2c30);
 }
 .geoSeg button[aria-pressed="true"] {
-  color: var(--sky-ink);
-  background: var(--sky);
+  color: var(--on-accent);
+  background: var(--accent);
 }
 .geoChoice {
-  color: #dedfe4;
+  color: light-dark(#34445c, #dedfe4);
   cursor: pointer;
   position: relative;
-  border: 1px solid #414348;
+  border: 1px solid light-dark(#cbd7e8, #414348);
   height: 35px;
   font-weight: 500;
   min-width: 0;
@@ -98,8 +97,8 @@
   width: 100%;
   opacity: 0;
   cursor: pointer;
-  color: #f2f3f5;
-  background: #1b1c1f;
+  color: light-dark(#172135, #f2f3f5);
+  background: light-dark(#ffffff, #1b1c1f);
 }
 .geoChoice svg.lucide:last-of-type {
   width: 13px;
@@ -107,17 +106,17 @@
 }
 .geoChoice:focus-within,
 .geoSearch:focus-within {
-  outline: 2px solid var(--sky);
+  outline: 2px solid var(--accent);
 }
 .geoChoice.filtered {
-  color: var(--sky);
-  border-color: #4284b2;
+  color: var(--accent);
+  border-color: light-dark(#80a6ff, #4284b2);
 }
 .geoClear {
   height: 30px;
   width: 28px;
   border-radius: 7px;
-  color: var(--sky);
+  color: var(--accent);
 }
 .geoLayout {
   flex: 1;
@@ -139,7 +138,7 @@
 .geoStats {
   padding: 13px 0;
   border-bottom: 1px solid var(--line);
-  background: #141517;
+  background: light-dark(#f6f9fd, #141517);
 }
 .geoStats > * {
   flex: 1;
@@ -157,18 +156,18 @@
 .geoStats b {
   font-size: 21px;
   font-weight: 640;
-  color: #fff;
+  color: light-dark(#172135, #fff);
   letter-spacing: -0.7px;
 }
 .geoStats div:nth-child(3) b,
 .geoStats button[aria-pressed="true"] {
-  color: var(--sky);
+  color: var(--accent);
 }
 .geoStats button {
   gap: 5px;
 }
 .geoStats button b {
-  color: #ced1d7;
+  color: light-dark(#3e5069, #ced1d7);
 }
 .geoStats button svg.lucide {
   width: 13px;
@@ -192,7 +191,7 @@
   cursor: grabbing;
 }
 .geoSurface canvas:focus-visible {
-  outline: 2px solid var(--sky);
+  outline: 2px solid var(--accent);
   outline-offset: -3px;
 }
 .geoLayers,
@@ -202,7 +201,7 @@
 .geoCoords,
 .geoNone {
   position: absolute;
-  box-shadow: 0 2px 6px #0000004a;
+  box-shadow: 0 2px 6px light-dark(#35558420, #0000004a);
 }
 .geoLayers {
   left: 16px;
@@ -214,12 +213,12 @@
   padding: 0 10px;
 }
 .geoLayers button[aria-pressed="true"] {
-  background: #303339;
-  color: #f3f6f7;
+  background: light-dark(#dfebff, #303339);
+  color: light-dark(#1b4ab3, #f3f6f7);
 }
 .geoLayers button svg.lucide {
   width: 14px;
-  color: var(--sky);
+  color: var(--accent);
 }
 .geoTools {
   top: 15px;
@@ -227,22 +226,22 @@
   flex-direction: column;
   overflow: hidden;
   border-radius: 10px;
-  background: #101113f5;
-  border: 1px solid #414348;
+  background: light-dark(#fffffff5, #101113f5);
+  border: 1px solid light-dark(#cbd7e8, #414348);
 }
 .geoTools button {
   height: 35px;
   width: 35px;
 }
 .geoTools button + button {
-  border-top: 1px solid #34363b;
+  border-top: 1px solid light-dark(#dce4ef, #34363b);
 }
 .geoLegend,
 .geoCoords {
   bottom: 15px;
-  color: #c9cdd5;
+  color: light-dark(#3e5069, #c9cdd5);
   font-size: 11px;
-  background: #0d0e10e8;
+  background: light-dark(#fffffff0, #0d0e10e8);
   border-radius: 7px;
   line-height: 16px;
   padding: 7px 10px;
@@ -272,7 +271,7 @@
   font-size: 11px;
   padding: 10px 17px;
   color: var(--sub);
-  background: #141517;
+  background: light-dark(#f6f9fd, #141517);
 }
 .geoFoot button {
   font-size: 11px;
@@ -286,8 +285,8 @@
 .geoNone {
   pointer-events: none;
   padding: 12px 14px;
-  background: #111214fa;
-  border: 1px solid #5b5e66;
+  background: light-dark(#fffffffa, #111214fa);
+  border: 1px solid light-dark(#b9c9df, #5b5e66);
   border-radius: 9px;
   line-height: 1.55;
 }
@@ -315,12 +314,12 @@
 }
 .geoTip span {
   font-size: 11px;
-  color: #b7bbc4;
+  color: light-dark(#566379, #b7bbc4);
 }
 .geoPanel {
   width: clamp(265px, 23vw, 360px);
   border-left: 1px solid var(--line);
-  background: #191a1d;
+  background: light-dark(#ffffff, #191a1d);
   overflow: hidden;
 }
 .geoHead {
@@ -334,8 +333,8 @@
 .geoSearch {
   margin: 0 18px 10px;
   padding: 0 10px;
-  background: #101113;
-  border: 1px solid #37393f;
+  background: light-dark(#f6f9fd, #101113);
+  border: 1px solid light-dark(#dce4ef, #37393f);
   border-radius: 8px;
   height: 36px;
   color: var(--sub);
@@ -347,11 +346,11 @@
   background: none;
   min-width: 0;
   flex: 1;
-  color: #e5e6eb;
+  color: light-dark(#172135, #e5e6eb);
   font-size: 12px;
 }
 .geoSearch input::placeholder {
-  color: #969aa4;
+  color: light-dark(#62718a, #969aa4);
 }
 .geoList {
   overflow: auto;
@@ -393,7 +392,7 @@
 }
 .geoCity i {
   display: block;
-  background: #303237;
+  background: light-dark(#e5ecf6, #303237);
   height: 4px;
   border-radius: 4px;
   margin-top: 8px;
@@ -404,10 +403,10 @@
 }
 .geoMore {
   padding: 15px 0;
-  color: var(--sky);
+  color: var(--accent);
   border-top: 1px solid var(--line);
   font-size: 12px;
-  background: #151618;
+  background: light-dark(#f6f9fd, #151618);
 }
 .geoTitle {
   font-size: 12px;
@@ -418,7 +417,7 @@
 }
 .geoTitle h3 {
   font-size: 21px;
-  color: white;
+  color: var(--ink);
   margin: 14px 0 6px;
 }
 .geoTitle p {
@@ -428,7 +427,7 @@
 }
 .geoFocus,
 .geoBack {
-  color: var(--sky);
+  color: var(--accent);
   gap: 5px;
   border-radius: 4px;
 }
@@ -448,12 +447,12 @@
   justify-content: space-between;
 }
 .geoRole span:first-child {
-  color: #c7cbd4;
+  color: light-dark(#415675, #c7cbd4);
   font-size: 12px;
 }
 .geoRole span:last-child,
 .geoRole svg {
-  color: var(--sky);
+  color: var(--accent);
 }
 .geoRole strong {
   font-size: 14px;

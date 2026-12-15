@@ -56,13 +56,15 @@ function lookup(host, options, cb) {
     options.all ? cb(null, good) : cb(null, good[0].address, good[0].family);
   });
 }
-function download(url, redirects = 0) {
+function download(url, redirects = 0, signal) {
   return new Promise((resolve, reject) => {
+    signal?.throwIfAborted();
+    const timeout = AbortSignal.timeout(24000);
     const req = https.get(
       safeUrl(url),
       {
         lookup,
-        signal: AbortSignal.timeout(24000),
+        signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
         headers: {
           "User-Agent": "JobAngler/1.4",
           Accept: "application/json, application/rss+xml, text/html, */*",
@@ -78,7 +80,11 @@ function download(url, redirects = 0) {
           res.destroy();
           try {
             resolve(
-              download(safeUrl(res.headers.location, url), redirects + 1),
+              download(
+                safeUrl(res.headers.location, url),
+                redirects + 1,
+                signal,
+              ),
             );
           } catch (e) {
             reject(e);
@@ -482,6 +488,7 @@ function normalize(s, rows, base = s.url, accept) {
   return [...unique.values()].slice(0, 2000);
 }
 async function collect(s, ctx = {}) {
+  const read = (url) => download(url, 0, ctx.signal);
   const now = Date.now();
   const accept = (j) => {
     if (tooOld(j, now)) {
@@ -496,7 +503,7 @@ async function collect(s, ctx = {}) {
       plan,
       s,
       { ...ctx, expiredUrl: (url) => ctx.expired?.(listingId(url)) },
-      download,
+      read,
       plain,
     );
     if (typeof data === "string") return parse(s, data, plan.url, accept);
@@ -518,7 +525,7 @@ async function collect(s, ctx = {}) {
       !recent.searchParams.has("published-before")
     ) {
       recent.searchParams.set("published-after", localDate(now - WINDOW));
-      const current = await download(recent.href);
+      const current = await read(recent.href);
       const rows = parse(s, current.body, current.url, accept);
       const older = new URL(s.endpoint);
       older.searchParams.set(
@@ -526,12 +533,12 @@ async function collect(s, ctx = {}) {
         localDate(now - WINDOW + 1000),
       );
       older.searchParams.set("q", openQuery);
-      const extra = await download(older.href).catch(() => null);
+      const extra = await read(older.href).catch(() => null);
       if (extra) rows.push(...parse(s, extra.body, extra.url, openApplication));
       return [...new Map(rows.map((j) => [j.id, j])).values()];
     }
   }
-  const { body, url } = await download(s.endpoint);
+  const { body, url } = await read(s.endpoint);
   return parse(s, body, url, ctx.scanPage ? undefined : accept);
 }
 const openQuery =

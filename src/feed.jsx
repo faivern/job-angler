@@ -28,13 +28,14 @@ import {
   Logo,
   Modal,
   Field,
-  stages,
   ago,
   shortTitle,
   Empty,
 } from "./ui";
 import { Tailor } from "./forms";
 import { areaOf } from "./geo/lookup.mjs";
+import { stages, pendingStages, isPending } from "../desktop/stages.mjs";
+import { fieldNames } from "../desktop/interests.mjs";
 const initial = {
   sweden: false,
   abroad: false,
@@ -48,6 +49,7 @@ const initial = {
   type: "",
   status: "",
   hidden: false,
+  bookmarked: false,
 };
 export function filters(j, f) {
   const search = [
@@ -73,6 +75,7 @@ export function filters(j, f) {
     (f.mode && f.mode !== j.mode) ||
     (f.type && f.type !== j.type) ||
     (f.category && f.category !== j.category) ||
+    (f.bookmarked && !j.saved) ||
     (f.board && !j.sources.includes(f.board)) ||
     (f.status && j.stage !== f.status)
   )
@@ -92,7 +95,7 @@ function sortJobs(rows, sort, prefs) {
   if (sort === "Newest") return rows.sort((a, b) => b.posted - a.posted);
   const prefer = prefs.prefer
     .toLowerCase()
-    .split(",")
+    .split(/[,;\n]+/)
     .map((s) => s.trim())
     .filter(Boolean);
   const scores = new Map(),
@@ -148,11 +151,7 @@ function More({ value, set, close, apps, jobs }) {
   return (
     <Modal title="Filter jobs" close={close}>
       <div className="fields two">
-        {field("category", "Field", [
-          "Software development",
-          "Cybersecurity",
-          "IT & infrastructure",
-        ])}
+        {field("category", "Field", fieldNames)}
         {field(
           "board",
           "Source",
@@ -174,8 +173,17 @@ function More({ value, set, close, apps, jobs }) {
           "Employment",
           [...new Set(jobs.map((j) => j.type).filter(Boolean))].sort(),
         )}
-        {field("status", "Application status", stages)}
-        {!apps && (
+        {field("status", "Application status", apps ? stages : pendingStages)}
+        {apps ? (
+          <label className="check">
+            <input
+              type="checkbox"
+              checked={v.bookmarked}
+              onChange={(e) => change({ ...v, bookmarked: e.target.checked })}
+            />
+            Bookmarks only
+          </label>
+        ) : (
           <label className="check">
             <input
               type="checkbox"
@@ -210,6 +218,7 @@ function More({ value, set, close, apps, jobs }) {
 }
 function Save({ j }) {
   const { patch } = useApp();
+  if (!isPending(j)) return null;
   return (
     <button
       aria-pressed={!!j.saved}
@@ -220,7 +229,7 @@ function Save({ j }) {
         patch(
           j.id,
           { saved: !j.saved },
-          j.saved ? "Removed from saved jobs" : "Job saved",
+          j.saved ? "Bookmark removed" : "Bookmarked in Applications",
         );
       }}
     >
@@ -400,7 +409,7 @@ export function Details({ j }) {
             label="Actions"
             options={[
               "Open original listing",
-              j.hidden ? "Restore job" : "Hide job",
+              ...(isPending(j) ? [j.hidden ? "Restore job" : "Hide job"] : []),
             ]}
             onChange={(v) =>
               v.startsWith("Open")
@@ -446,7 +455,7 @@ export function Details({ j }) {
             className="primary apply"
             onClick={() => api("open", { url: j.apply })}
           >
-            Apply now <ArrowUpRight />
+            {isPending(j) ? "Apply now" : "View posting"} <ArrowUpRight />
           </Button>
           <Button
             className="ai"
@@ -482,9 +491,11 @@ export function Details({ j }) {
             patch(
               j.id,
               { stage },
-              stage === stages[0]
-                ? "Removed from applications"
-                : "Application updated",
+              isPending(j) && !pendingStages.includes(stage)
+                ? "Moved to Applications"
+                : stage === stages[0] && !j.saved
+                  ? "Removed from applications"
+                  : "Application updated",
             )
           }
         />
@@ -551,15 +562,14 @@ export function Feed() {
     const counts = { sweden: 0, abroad: 0, unknown: 0 };
     const candidates = data.jobs.filter(
       (j) =>
-        (apps
-          ? j.stage !== stages[0]
-          : (page === "Saved jobs"
-              ? j.saved
-              : f.level === "unknown"
-                ? j.relevant
-                : f.allFromBoard && f.board
-                  ? j.active
-                  : j.matched) && !!j.hidden === f.hidden) && filters(j, f),
+        (apps ||
+          ((f.level === "unknown"
+            ? j.relevant
+            : f.allFromBoard && f.board
+              ? j.active
+              : j.matched) &&
+            !!j.hidden === f.hidden)) &&
+        filters(j, f),
     );
     const scoped =
       page !== "Job feed"
@@ -571,13 +581,20 @@ export function Feed() {
           });
     return { rows: sortJobs(scoped, sort, data.prefs), counts };
   }, [data, f, sort, page]);
-  const current =
-    rows.find(
-      (j) => j.id === selected || j.variants?.some((v) => v.id === selected),
-    ) || rows[0];
+  // When a card leaves this view, continue at the same spot in the list.
+  const [cursor, remember] = useState(null);
+  const index = rows.findIndex(
+    (j) => j.id === selected || j.variants?.some((v) => v.id === selected),
+  );
+  const fallback =
+    cursor?.id === selected && cursor.filters === f && cursor.sort === sort
+      ? Math.min(cursor.index, rows.length - 1)
+      : 0;
+  const current = rows[index < 0 ? fallback : index];
   useEffect(() => {
     if (current && current.id !== selected) setSelected(current.id);
-  }, [current, selected]);
+    if (index >= 0) remember({ id: selected, index, filters: f, sort });
+  }, [current, selected, index, f, sort]);
   useEffect(() => {
     if (list.current) list.current.scrollTop = 0;
     expand(60);
@@ -611,6 +628,7 @@ export function Feed() {
     f.board,
     f.category,
     f.hidden,
+    f.bookmarked,
     f.status,
   ].filter(Boolean).length;
   const filtered = Object.values(f).some(Boolean);
@@ -831,9 +849,7 @@ export function Feed() {
                     ? "No matching jobs"
                     : apps
                       ? "No applications yet"
-                      : page === "Saved jobs"
-                        ? "No saved jobs yet"
-                        : "No jobs in your feed"
+                      : "No jobs in your feed"
               }
             >
               {!data.busy && (
@@ -842,10 +858,8 @@ export function Feed() {
                     {filtered
                       ? "Try a broader search or clear the filters."
                       : apps
-                        ? "Set a job’s status to Preparing or Applied to track it here."
-                        : page === "Saved jobs"
-                          ? "Use the bookmark on a job to save it here."
-                          : "Check your sources and search preferences."}
+                        ? "Bookmark a job or change its application status to track it here."
+                        : "Check your sources and search preferences."}
                   </p>
                   <Button
                     onClick={() =>

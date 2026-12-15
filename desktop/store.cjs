@@ -7,6 +7,7 @@ const { deduplicate } = require("./dedup.cjs");
 const { retention } = require("./retention.cjs");
 const { openApplication, tooOld } = require("./freshness.cjs");
 const { assess, allowed } = require("./experience.cjs");
+const { interests, defaultFields } = require("./interests.mjs");
 const {
   source,
   collect,
@@ -26,6 +27,7 @@ const folder =
 const defaults = {
   name: "",
   focus: "tech",
+  fields: defaultFields,
   minYears: 0,
   maxYears: 3,
   include: "",
@@ -38,15 +40,7 @@ const defaults = {
   provider: "OpenAI",
   localModel: "llama3.2",
 };
-const stages = [
-  "Not applied",
-  "Preparing",
-  "Applied",
-  "Interview",
-  "Offer",
-  "Rejected",
-  "Withdrawn",
-];
+const { stages, isPending } = require("./stages.mjs");
 const security =
   /cyber|säkerhet|infosec|devsecops|security|pentest|penetration test|vulnerability|threat|detection & response|\b(soc|siem|iam|appsec|ciso|incident response)\b/i;
 const software =
@@ -56,7 +50,7 @@ const support =
 const parts = (s) =>
   s
     .toLowerCase()
-    .split(",")
+    .split(/[,;\n]+/)
     .map((x) => x.trim())
     .filter(Boolean);
 function category(title) {
@@ -74,16 +68,16 @@ function category(title) {
     !/mjukvar|software|cyber|\bit\b/i.test(title)
   )
     return "";
+  const field = interests.find((entry) => entry.titles.test(title));
+  if (field) return field.name;
   if (
-    /systemintegratör|systemsupport|teknisk analytiker|informationssystem|molnplattform|systemförvalt|applikationsspecialist|testautomati|mjukvar|programvar|testingenjör|datalager|dataingenjör|drifttekniker inom it|supporttekniker|desk side support|devsecops|infra.?sec|tech trainee|data platform|system engineer\b|systemutveckl|systemarkitekt|digital forensik|nätverks|it[ -]support/i.test(
+    /systemintegratör|teknisk analytiker|informationssystem|mjukvar|programvar|tech trainee|system engineer\b|systemarkitekt|nätverks/i.test(
       title,
     )
   )
-    return /infra.?sec|devsecops|forensik/i.test(title)
-      ? "Cybersecurity"
-      : /utveckl|mjukvar|programvar|testautomati|testingenjör/i.test(title)
-        ? "Software development"
-        : "IT & infrastructure";
+    return /utveckl|mjukvar|programvar/i.test(title)
+      ? "Software development"
+      : "IT & infrastructure";
   if (
     /product design|brand design|cloud partnerships|ai native operations|customer incident response|brand rep|product lead|product builder|physical security|security guard|sales develop|business develop|marketing|recruit|executive assistant|account executive|partner develop|customer success|product manager|personalsäkerhet/i.test(
       title,
@@ -104,8 +98,13 @@ function classify(j) {
 function interest(j, p) {
   let t = j.title.toLowerCase();
   if (parts(p.exclude).some((k) => t.includes(k))) return false;
-  let custom = parts(p.include).some((k) => t.includes(k));
-  return p.focus === "all" || custom || (p.focus === "tech" && !!j.category);
+  const custom = parts(p.include).some((k) => t.includes(k));
+  return (
+    p.focus === "all" ||
+    custom ||
+    (p.focus === "tech" &&
+      (p.fields || defaultFields).includes(j.category ?? classify(j)))
+  );
 }
 function match(j, p) {
   return !tooOld(j) && interest(j, p) && allowed(j.experience || assess(j), p);
@@ -494,7 +493,13 @@ function dbOpen(dir = folder, seed = true) {
   }
   const pending = new Map();
   let watchScan;
-  async function sync(id, due = false, render, publicOnly = false) {
+  async function sync(
+    id,
+    due = false,
+    render,
+    publicOnly = false,
+    { onProgress, signal } = {},
+  ) {
     age.sweep();
     const prefs = settings();
     const alertStart = get("SELECT coalesce(max(id),0) n FROM alerts").n;
@@ -507,11 +512,28 @@ function dbOpen(dir = folder, seed = true) {
         (!id || b.id === id) &&
         (!due || Date.now() - b.checked >= checkPeriod(b, prefs)),
     );
-    const result = { checked: queue.length, alerts: [], errors: [] };
+    const total = queue.length;
+    const result = { total, checked: 0, alerts: [], errors: [] };
+    const fetching = [];
+    const fetched = new Set();
+    function count(rows) {
+      for (const j of rows) fetched.add(j.id);
+    }
+    function report(phase = "fetch", name = fetching.at(-1)?.name) {
+      onProgress?.({
+        phase,
+        name,
+        total,
+        checked: result.checked,
+        fetched: fetched.size,
+      });
+    }
+    report();
     const group = queue.filter((b) => b.kind === "Employer watch" || b.sector);
     const publicRows = new Map(),
       failed = new Map();
     let published,
+      fullScan = false,
       complete = false;
     queue = queue.filter((b) => b.kind !== "Employer watch");
     async function syncWatches() {
@@ -520,13 +542,17 @@ function dbOpen(dir = folder, seed = true) {
       const last = read("fullEmployerCheck", 0);
       const full = publicOnly || (!id && Date.now() - last >= 86400000);
       const since = full ? 0 : Math.min(...group.map((b) => b.success));
-      const scan = watches.scanCurrent(since);
+      if (signal?.aborted) return;
+      const scan = watches.scanCurrent(since, (board, options) =>
+        collect(board, { ...options, signal }),
+      );
       watchScan = scan;
       try {
         published = await scan;
         complete = !since;
-        if (full && !publicOnly) write("fullEmployerCheck", Date.now());
+        fullScan = full && !publicOnly;
       } catch (e) {
+        if (signal?.aborted) return;
         result.errors.push("Employer watches: " + e.message);
         transaction(() => {
           for (const b of group)
@@ -542,10 +568,15 @@ function dbOpen(dir = folder, seed = true) {
       }
     }
     async function worker() {
-      while (queue.length) {
+      while (queue.length && !signal?.aborted) {
         const b = queue.shift();
+        fetching.push(b);
+        report();
         if (pending.has(b.id)) {
           await pending.get(b.id);
+          fetching.splice(fetching.indexOf(b), 1);
+          if (!b.sector) result.checked++;
+          report();
           continue;
         }
         const previous = [
@@ -566,18 +597,22 @@ function dbOpen(dir = folder, seed = true) {
         const stale = new Set();
         const task = collect(b, {
           stale,
-          render,
+          signal,
+          render: render && ((plan) => render(plan, signal)),
           expired: age.expired,
           cache: new Map(previous.map((j) => [j.url, j])),
           relevant: (title) =>
             interest({ title, category: category(title) }, prefs),
         })
           .then((rows) => {
+            if (signal?.aborted) return;
+            count(rows);
             age.reject(stale);
             if (b.sector) publicRows.set(b.id, rows);
             else result.alerts.push(...ingest(b, rows));
           })
           .catch((e) => {
+            if (signal?.aborted) return;
             if (b.sector) failed.set(b.id, e.message);
             result.errors.push(b.name + ": " + e.message);
             run(
@@ -590,13 +625,28 @@ function dbOpen(dir = folder, seed = true) {
           .finally(() => pending.delete(b.id));
         pending.set(b.id, task);
         await task;
+        fetching.splice(fetching.indexOf(b), 1);
+        if (!signal?.aborted && !b.sector) result.checked++;
+        report();
       }
     }
     await Promise.all([worker(), worker(), worker(), syncWatches()]);
+    // Employer watches share a single lookup. Yield between SQLite transactions
+    // so a large watch list doesn't block window events or progress delivery.
+    let lastYield = 0;
     for (const b of group) {
+      if (performance.now() - lastYield >= 32) {
+        report("match", b.name);
+        await new Promise(setImmediate);
+        lastYield = performance.now();
+      }
+      if (signal?.aborted) break;
+      result.checked++;
       const direct = publicRows.get(b.id);
       if (!published && !direct) continue;
       let rows = published ? watches.selectJobs(b, published) : [];
+      // Exclude unrelated Platsbanken hits and old rows restored from cache.
+      count(rows);
       if (direct) {
         if (!complete) {
           const previous = all(
@@ -628,6 +678,11 @@ function dbOpen(dir = folder, seed = true) {
           b.id,
         );
     }
+    if (signal?.aborted) result.stopped = true;
+    else if (fullScan) write("fullEmployerCheck", Date.now());
+    result.fetched = fetched.size;
+    report("update");
+    await new Promise(setImmediate);
     if (result.alerts.length) {
       const linked = new Map(result.alerts.map((j) => [j.id, j]));
       const fresh = new Set();
@@ -644,6 +699,7 @@ function dbOpen(dir = folder, seed = true) {
       for (const j of list()) {
         if (
           !j.matched ||
+          !isPending(j) ||
           j.hidden ||
           !fresh.has(j.id) ||
           j.variants?.some((v) => !fresh.has(v.id))
@@ -747,10 +803,13 @@ function dbOpen(dir = folder, seed = true) {
         seen.add(id);
         alerts.push({ ...a, job: id });
       }
+      const sources = boards();
+      const prefs = settings();
       return {
         jobs,
-        boards: boards(),
-        prefs: settings(),
+        boards: sources,
+        prefs,
+        nextFetchAt: nextFetchAt(sources, prefs),
         docs: masters(),
         key: !!read("key"),
         alerts: alerts.reverse(),
@@ -766,6 +825,16 @@ function checkPeriod(b, prefs) {
       : 0;
   return Math.max(prefs.interval, minutes) * 60000;
 }
+// A manual check or a provider cooldown can put each board on a different clock.
+function nextFetchAt(boards, prefs) {
+  if (!prefs.interval) return null;
+  let next = Infinity;
+  for (const board of boards) {
+    if (board.enabled && !board.manual)
+      next = Math.min(next, board.checked + checkPeriod(board, prefs));
+  }
+  return Number.isFinite(next) ? next : null;
+}
 module.exports = {
   dbOpen,
   folder,
@@ -774,4 +843,5 @@ module.exports = {
   category,
   stages,
   checkPeriod,
+  nextFetchAt,
 };

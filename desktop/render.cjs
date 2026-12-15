@@ -16,7 +16,8 @@ const allow = {
     'a[href^="/lediga-jobb/"]',
   ],
 };
-async function render(plan) {
+async function render(plan, signal) {
+  signal?.throwIfAborted();
   const [root, host, path, listing] = allow[plan.type] || [];
   const url = plan.url;
   const detail =
@@ -60,6 +61,10 @@ async function render(plan) {
   win.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
   win.webContents.on("will-navigate", (e) => e.preventDefault());
   let timer;
+  const stop = () => {
+    if (!win.isDestroyed()) win.destroy();
+  };
+  signal?.addEventListener("abort", stop, { once: true });
   try {
     return await Promise.race([
       new Promise((_, reject) => {
@@ -89,7 +94,8 @@ async function render(plan) {
     ]);
   } finally {
     clearTimeout(timer);
-    if (!win.isDestroyed()) win.destroy();
+    signal?.removeEventListener("abort", stop);
+    stop();
     ses.webRequest.onBeforeRequest(null);
     await ses.clearStorageData().catch(() => {});
   }

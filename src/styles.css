@@ -19,7 +19,7 @@
   --border: light-dark(#dfe4ee, #343539);
   --bg: light-dark(#f5f7fb, #101113);
   --soft: light-dark(#ecf2ff, #1a3247);
-  --live-text: light-dark(#108462, #90d7ff);
+  --live-text: light-dark(#087154, #90d7ff);
   --gap: 26px;
   --pad: 28px;
   --sidebar: 222px;
@@ -430,7 +430,7 @@ header {
   margin: 5px 0 24px;
   flex: none;
 }
-.live,
+.fetchBadge,
 .dot,
 .subtitle,
 .subline,
@@ -439,15 +439,22 @@ header {
   display: inline-flex;
   align-items: center;
 }
-.live {
+.fetchBadge {
   border-radius: 30px;
-  font-size: 11.5px;
-  line-height: 22px;
+  font-size: 12px;
+  line-height: 24px;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
   gap: 6px;
   color: var(--live-text);
   background: light-dark(#def6eb, #1c344b);
-  padding: 0 9px;
+  padding: 0 10px;
   font-weight: 620;
+}
+.fetchBadge svg.lucide {
+  width: 14px;
+  height: 14px;
+  stroke-width: 2.2;
 }
 .dot {
   width: 6px;
@@ -456,12 +463,9 @@ header {
   border-radius: 50%;
   flex: none;
 }
-.off {
+.fetchBadge.off {
   background: light-dark(#eaeef5, #292b30);
   color: light-dark(#687086, #b6bbc3);
-}
-.off i {
-  background: currentColor;
 }
 .subtitle {
   margin-top: 5px;
@@ -1314,6 +1318,32 @@ textarea {
   height: 17px;
   accent-color: var(--accent);
 }
+.interestGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(295px, 1fr));
+  gap: 9px;
+  margin: 12px 0 22px;
+}
+.interestChoice {
+  gap: 9px;
+  padding: 11px 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+.interestChoice input {
+  flex: none;
+  margin: 0;
+}
+.interestChoice:has(:checked) {
+  background: color-mix(in srgb, var(--soft) 65%, var(--panel));
+  border-color: color-mix(in srgb, var(--accent) 35%, var(--border));
+}
+.interestChoice:hover {
+  border-color: var(--accent);
+}
+.interestChoice small {
+  margin-top: 3px;
+}
 .examples {
   flex-wrap: wrap;
   gap: 7px;
@@ -1403,6 +1433,55 @@ code {
 .draft {
   height: 32vh;
   margin: 12px 0;
+}
+.selectionMenu {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  padding: 4px;
+  background: var(--popup);
+  color: var(--ink);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  box-shadow: 0 5px 24px light-dark(#15294724, #0008);
+  user-select: none;
+  -webkit-app-region: no-drag;
+}
+.selectionMenu:popover-open {
+  display: flex;
+  gap: 2px;
+}
+.selectionMenu button {
+  padding: 8px 11px;
+  font-size: 13px;
+  border-radius: 8px;
+  white-space: nowrap;
+}
+.selectionMenu button:hover,
+.selectionMenu button:focus-visible {
+  background: var(--soft);
+  color: var(--accent);
+}
+.selectionMenu svg.lucide {
+  color: var(--accent);
+  width: 16px;
+  height: 16px;
+}
+.selectionMenu kbd {
+  color: var(--muted);
+  margin-left: 6px;
+  padding: 2px 5px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .selectionMenu:popover-open {
+    animation: selectionAppear 110ms ease-out;
+  }
+  @keyframes selectionAppear {
+    from {
+      opacity: 0;
+      transform: translateY(3px);
+    }
+  }
 }
 .toast {
   inset: auto 0 24px;

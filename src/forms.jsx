@@ -1,4 +1,5 @@
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
+import { interests, defaultFields, fieldNames } from "../desktop/interests.mjs";
 import {
   RefreshCw,
   Plus,
@@ -137,7 +138,8 @@ export function Add({ close }) {
         <div className="fields">
           <p>
             Use this for listings behind a sign-in or on unsupported boards. A
-            single job goes into Saved jobs without automatic updates.
+            single job goes into Applications as a bookmark without automatic
+            updates.
           </p>
           <Field label="Job URL">
             <input {...bind("url")} placeholder="https://…" />
@@ -158,8 +160,12 @@ export function Add({ close }) {
             className="primary"
             icon={Save}
             onClick={async () => {
-              const j = await run("savePosting", input, "Added to saved jobs");
-              if (j) go("Saved jobs", j.id);
+              const j = await run(
+                "savePosting",
+                input,
+                "Bookmarked in Applications",
+              );
+              if (j) go("Applications", j.id);
             }}
           >
             Save job
@@ -980,11 +986,35 @@ export function AITools() {
   );
 }
 export function Settings() {
-  const { data, run, setup, setAppearance } = useApp();
+  const { data, run, setup, setAppearance, reload, toast } = useApp();
   const [p, set] = useState(data.prefs);
+  const [status, report] = useState("Search changes save automatically");
+  const revision = useRef(0);
+  // Persist the small patch immediately. Rebuild the full feed just once on exit.
+  useEffect(
+    () => () => {
+      if (revision.current) reload().catch((e) => toast(e.message, true));
+    },
+    [],
+  );
+  function saveSearch(patch) {
+    set((old) => ({ ...old, ...patch }));
+    const current = ++revision.current;
+    report("Saving…");
+    api("prefs", patch)
+      .then(() => {
+        if (current === revision.current) report("Saved locally");
+      })
+      .catch((e) => {
+        if (current === revision.current) {
+          report("Couldn’t save changes");
+          toast(e.message, true);
+        }
+      });
+  }
   const bind = (k) => ({
     value: p[k],
-    onChange: (e) => set({ ...p, [k]: e.target.value }),
+    onChange: (e) => saveSearch({ [k]: e.target.value }),
   });
   return (
     <div className="scroll content">
@@ -1014,37 +1044,99 @@ export function Settings() {
         </div>
       </div>
       <div className="panel box">
-        <h3>
-          <SlidersHorizontal />
-          Search preferences
-        </h3>
+        <div className="row">
+          <h3>
+            <SlidersHorizontal />
+            Search preferences
+          </h3>
+          <div className="spacer" />
+          <small role="status">{status}</small>
+        </div>
         <p>
           The feed and alerts include the last 30 days plus open applications.
-          Undated listings use the date first found. Saved jobs and applications
-          stay accessible.
+          Bookmarks and tracked jobs remain in Applications.
         </p>
         <div className="fields two">
           <Field label="Display name">
             <input {...bind("name")} placeholder="My workspace" />
           </Field>
-          <Field label="Fields of interest">
+          <Field label="Match jobs by">
             <select {...bind("focus")}>
-              <option value="tech">Software, IT & cybersecurity</option>
+              <option value="tech">Selected fields or keywords</option>
               <option value="custom">Custom keywords only</option>
               <option value="all">All roles</option>
             </select>
           </Field>
+        </div>
+        {p.focus === "tech" && (
+          <div role="group" aria-label="Fields of interest">
+            <div className="row">
+              <strong>Fields of interest</strong>
+              <div className="spacer" />
+              <button
+                className="text"
+                onClick={() => saveSearch({ fields: fieldNames })}
+              >
+                Select all
+              </button>
+              <button
+                className="text"
+                onClick={() => saveSearch({ fields: defaultFields })}
+              >
+                Use defaults
+              </button>
+            </div>
+            <div className="interestGrid">
+              {interests.map(({ name, examples }) => {
+                const checked = p.fields.includes(name);
+                return (
+                  <label className="check interestChoice" key={name}>
+                    <input
+                      type="checkbox"
+                      aria-label={name}
+                      checked={checked}
+                      disabled={checked && p.fields.length === 1}
+                      onChange={() =>
+                        saveSearch({
+                          fields: checked
+                            ? p.fields.filter((f) => f !== name)
+                            : [...p.fields, name],
+                        })
+                      }
+                    />
+                    <span>
+                      <strong>{name}</strong>
+                      <small>{examples}</small>
+                    </span>
+                  </label>
+                );
+              })}
+            </div>
+          </div>
+        )}
+        <div className="fields two">
           <Field
             label="Include job title keywords"
-            hint="Comma-separated. Any keyword can qualify a role."
+            hint={
+              p.focus === "custom" && !p.include.trim()
+                ? "Add a keyword to show matching jobs."
+                : "Any keyword can qualify a title. Separate with commas."
+            }
           >
-            <input {...bind("include")} placeholder="e.g. designer, analyst" />
+            <input
+              {...bind("include")}
+              disabled={p.focus === "all"}
+              placeholder="e.g. trainee, IT-samordnare, säkerhetsanalytiker"
+            />
           </Field>
           <Field
             label="Exclude job title keywords"
             hint="Exclusions take priority."
           >
-            <input {...bind("exclude")} placeholder="e.g. senior, manager" />
+            <input
+              {...bind("exclude")}
+              placeholder="e.g. senior, chef, gruppledare"
+            />
           </Field>
         </div>
         <Field
@@ -1066,7 +1158,7 @@ export function Settings() {
             <select
               value={p.minYears}
               disabled={p.maxYears === -1}
-              onChange={(e) => set({ ...p, minYears: +e.target.value })}
+              onChange={(e) => saveSearch({ minYears: +e.target.value })}
             >
               {Array.from({ length: Math.max(p.maxYears, 0) + 1 }, (_, i) => (
                 <option value={i} key={i}>
@@ -1079,8 +1171,7 @@ export function Settings() {
             <select
               value={p.maxYears}
               onChange={(e) =>
-                set({
-                  ...p,
+                saveSearch({
                   maxYears: +e.target.value,
                   minYears: Math.max(0, Math.min(p.minYears, +e.target.value)),
                 })
@@ -1095,7 +1186,8 @@ export function Settings() {
             </select>
           </Field>
         </div>
-        <hr />
+      </div>
+      <div className="panel box">
         <h3>
           <Bell />
           Automatic updates
@@ -1131,11 +1223,12 @@ export function Settings() {
           <Button
             className="primary"
             onClick={() =>
-              p.focus === "custom" && !p.include.trim()
-                ? null
-                : run("prefs", p, "Preferences saved")
+              run(
+                "prefs",
+                { interval: p.interval, notify: p.notify },
+                "Preferences saved",
+              )
             }
-            disabled={p.focus === "custom" && !p.include.trim()}
           >
             Save preferences
           </Button>
@@ -1147,8 +1240,10 @@ export function Settings() {
           Local storage
         </h3>
         <p>
-          Your documents, jobs and notes live in a local SQLite database. Only
-          the API key is encrypted. Keep this folder private.
+          Search settings are saved in <strong>search-preferences.json</strong>{" "}
+          in this folder. Your documents, jobs, notes and a backup of search
+          settings live in a local SQLite database. Only the API key is
+          encrypted. Keep this folder private.
         </p>
         <code>{data.folder}</code>
       </div>

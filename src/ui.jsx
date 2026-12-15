@@ -18,15 +18,6 @@ import {
 export const Ctx = createContext(null);
 export const useApp = () => useContext(Ctx);
 export const api = window.jobAngler.run;
-export const stages = [
-  "Not applied",
-  "Preparing",
-  "Applied",
-  "Interview",
-  "Offer",
-  "Rejected",
-  "Withdrawn",
-];
 export const shortTitle = (j) =>
   j.title
     .split(/\s+\|\s+/)
