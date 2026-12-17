@@ -2,6 +2,7 @@ const {
   app,
   BrowserWindow,
   nativeTheme,
+  nativeImage,
   ipcMain,
   Notification,
   dialog,
@@ -26,11 +27,12 @@ if (process.env.SCOUT_HOME) {
 if (!app.requestSingleInstanceLock()) {
   app.quit();
 } else {
-  let win, store, version, manual;
+  let win, store, version, manual, reviews;
   const active = new Map();
   const currentProgress = () => active.values().next().value ?? null;
   const icon = path.join(__dirname, "../public/job-angler.ico");
   const appearances = ["light", "dark", "system"];
+  const companyLogo = require("./company-logos.cjs").createLogoCache(folder, nativeImage);
   const windowColor = () =>
     nativeTheme.shouldUseDarkColors ? "#111214" : "#f5f8ff";
   app.setAppUserModelId("dev.jobangler.desktop");
@@ -100,6 +102,7 @@ if (!app.requestSingleInstanceLock()) {
     } finally {
       clearTimeout(timer);
       active.delete(controller);
+      reviews.schedule();
       if (foreground) {
         manual = null;
         if (!win.isDestroyed()) win.setProgressBar(-1);
@@ -190,7 +193,7 @@ if (!app.requestSingleInstanceLock()) {
   }
   async function exportFile({ name, text, format }) {
     if (!text.trim()) throw Error("The document is empty.");
-    const ext = format === "pdf" ? "pdf" : "txt";
+    const ext = ["pdf", "json"].includes(format) ? format : "txt";
     const { filePath } = await dialog.showSaveDialog(win, {
       defaultPath: name.replace(/[^\p{L}\d -]/gu, "") + "." + ext,
       filters: [{ name: ext.toUpperCase(), extensions: [ext] }],
@@ -237,9 +240,13 @@ if (!app.requestSingleInstanceLock()) {
   }
   async function action(_e, op, a = {}) {
     switch (op) {
+      case "companyLogo":
+        return typeof a.company === "string" ? companyLogo(a.company) : null;
       case "snapshot":
+        if (!reviews.status().running) reviews.schedule();
         return {
           ...store.snapshot(),
+          reviewStatus: reviews.status(),
           appearance: nativeTheme.themeSource,
           busy: active.size > 0,
           progress: currentProgress(),
@@ -269,6 +276,16 @@ if (!app.requestSingleInstanceLock()) {
         return nativeTheme.themeSource;
       case "get":
         return store.job(a.id);
+      case "autoReview":
+        return reviews.enable(a.enabled);
+      case "experienceBatch":
+        return store.batch(a);
+      case "previewExperience":
+        return store.review(a.results);
+      case "applyExperience":
+        return store.review(a.results, true);
+      case "resetExperience":
+        return store.resetReview(a.key);
       case "update":
         return store.update(a.id, a.patch);
       case "docs":
@@ -359,6 +376,13 @@ if (!app.requestSingleInstanceLock()) {
   }
   app.whenReady().then(() => {
     store = dbOpen();
+    reviews = require("./auto-review.cjs").autoReview({
+      store,
+      folder,
+      event,
+      refreshing: () => active.size > 0,
+    });
+    app.once("before-quit", () => reviews.close());
     try {
       restorePreferences(folder, store);
     } catch (error) {

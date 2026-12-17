@@ -66,6 +66,28 @@ The default experience range is **0–3 years**. Change it in **Settings → Exp
 
 Use **Experience unknown** for relevant listings with insufficient evidence. These stay outside the default feed and alerts. Choose **Any** in settings to disable the limit. Bookmarks and tracked jobs remain accessible in Applications. The MCP tool `search_jobs` supports `view: "unknown"` separately from the default filtered feed. Classification uses text rules, so check the original posting before applying.
 
+### Automatic review on your PC
+
+Job Angler screens unclear postings for Swedish and English experience cues such as “arbetslivserfarenhet”, “du har arbetat” and “first job”. **Experience unknown → Screened out** keeps postings with no description or no cues available for inspection.
+
+To enable local AI on a new Windows x64 computer with a Vulkan-capable GPU, close Job Angler and run `npm run setup:review` from the source folder after `npm ci`. This downloads the native runtime and a checksum-verified [Qwen3 4B Instruct GGUF](https://huggingface.co/unsloth/Qwen3-4B-Instruct-2507-GGUF) model of about 2.5 GB into the local data folder under `experience-ai`. Reopen Job Angler. The model runs locally without an API key. The portable ZIP excludes these files.
+
+The **Local AI** panel shows progress and lets you pause or resume. Job Angler reviews up to eight jobs per batch across all locations on startup and after refreshes. It saves results after each batch, and releases the model when the queue is empty. The model reads excerpts with experience cues, so it can miss context. Check the quoted evidence before applying.
+
+Results that fit your range appear automatically. An unspecified mandatory duration stays outside the default feed. Unclear answers stay in **Experience unknown**. Open **Reviewed** to inspect saved results. **Local AI · Reset** leaves that version for manual review. A changed listing is assessed again.
+
+### Optional review with Dot
+
+1. In **Job feed → Experience unknown**, set your location and filters, then open **Review with Dot**.
+2. Choose **Copy batch** and paste it into Dot, or attach the **Save JSON** file and ask Dot to follow the included instructions. Each batch contains up to 8 jobs by default, with a choice of 1–20. Long descriptions are kept intact, so a batch can be smaller.
+3. Paste Dot’s JSON reply into Job Angler. Select **Preview results**, check the quotes, then save. Copy the next batch to continue.
+
+The export contains job titles, descriptions and short references. Descriptions may include contact details. Sharing happens when you send the batch to your assistant. No API key is needed in Job Angler.
+
+Pause local AI before exporting if you want to review the same jobs with Dot. Optional experience without a stated duration qualifies when your range starts at zero. Saved results skip later batches. **Reviewed · Reset** returns a job to the manual queue.
+
+For assistants that support local MCP, expand **Automate batches with MCP**. Add the review configuration to the client and restart it. **Copy task** gives the assistant instructions to process up to five batches, newest first across all locations. This connection exposes only the two review tools. The assistant saves results directly. Job Angler checks that quotes appear in the posting, but you should verify the interpretation.
+
 ## Swedish public sector
 
 Use **Sources → Add public sector** to connect Sweden's municipalities and government employers. Existing boards and pauses are preserved. Filter by municipalities, agencies or public coverage gaps. Hover over a check time for the exact date. The directory in `desktop/sweden.json` is a snapshot from 12 December 2026 using [Statistics Sweden's municipality codes](https://www.scb.se/hitta-statistik/regional-statistik-och-kartor/regionala-indelningar/lan-och-kommuner/lan-och-kommuner-i-kodnummerordning/) and the [SCB agency register](https://myndighetsregistret.scb.se/Myndighet). It includes all 290 municipalities and 252 administrative authorities, agencies under parliament and state enterprises. It does not represent every group in the agency register.
@@ -121,6 +143,7 @@ Open **AI tools → Connect an assistant via MCP** and copy the generated config
 | Tool | Purpose |
 | --- | --- |
 | `search_jobs`, `get_job` | Filter and inspect listings, statuses and notes |
+| `get_experience_batch`, `submit_experience_reviews` | Read unreviewed postings and save experience classifications. These are the only tools available when `SCOUT_REVIEW_ONLY=1`. |
 | `list_sources`, `add_source`, `refresh_jobs` | Inspect and update public job feeds |
 | `track_job` | Change bookmarks, visibility, notes and status |
 | `save_drafts` | Write or replace the two drafts for a job |

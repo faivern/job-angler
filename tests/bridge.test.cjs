@@ -40,10 +40,76 @@ test(
         title: "Python Developer",
         company: "Example",
         location: "Lund",
-        description: "",
+        description: "Our team has diverse experience.",
       },
     ]);
     t.after(() => s.db.close());
+    s.ingest(b, [
+      {
+        id: "d".repeat(24),
+        title: "Software Developer",
+        company: "Example",
+        location: "Umeå",
+        description: "This could be your first job after graduation.",
+      },
+    ]);
+    const reviewClient = new Client({ name: "review-test", version: "1.0" });
+    try {
+      await reviewClient.connect(
+        new StdioClientTransport({
+          command: process.execPath,
+          args: [
+            process.env.SCOUT_TEST_BRIDGE ||
+              path.resolve(__dirname, "../desktop/mcp.cjs"),
+          ],
+          env: {
+            ...process.env,
+            SCOUT_HOME: dir,
+            SCOUT_REVIEW_ONLY: "1",
+            SCOUT_SHARE_DOCUMENTS: "1",
+          },
+        }),
+      );
+      assert.deepEqual(
+        (await reviewClient.listTools()).tools.map((x) => x.name).sort(),
+        ["get_experience_batch", "submit_experience_reviews"],
+      );
+      const read = async () =>
+        JSON.parse(
+          (
+            await reviewClient.callTool({
+              name: "get_experience_batch",
+              arguments: {},
+            })
+          ).content[0].text,
+        );
+      const batch = await read();
+      assert.equal(batch.pending, 2);
+      const entry = batch.jobs.find((j) => j.title === "Software Developer");
+      const saved = await reviewClient.callTool({
+        name: "submit_experience_reviews",
+        arguments: {
+          results: [
+            {
+              key: entry.key,
+              kind: "entry",
+              years: 0,
+              evidence: entry.description,
+            },
+          ],
+        },
+      });
+      assert.deepEqual(JSON.parse(saved.content[0].text), {
+        saved: 1,
+        matching: 1,
+        skipped: [],
+      });
+      assert.equal((await read()).pending, 1);
+      assert.ok(s.list().some((j) => j.experience.reviewed && j.matched));
+      s.update("d".repeat(24), { hidden: true });
+    } finally {
+      await reviewClient.close();
+    }
     for (const shared of [false, true]) {
       const packaged = process.env.SCOUT_TEST_BRIDGE;
       const transport = new StdioClientTransport({

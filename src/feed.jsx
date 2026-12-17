@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
   Search,
   MapPin,
@@ -25,7 +25,6 @@ import {
   api,
   Button,
   Drop,
-  Logo,
   Modal,
   Field,
   ago,
@@ -33,9 +32,12 @@ import {
   Empty,
 } from "./ui";
 import { Tailor } from "./forms";
+import CompanyLogo from "./CompanyLogo";
+import { ReviewBar } from "./ExperienceReview";
 import { areaOf } from "./geo/lookup.mjs";
 import { stages, pendingStages, isPending } from "../desktop/stages.mjs";
 import { fieldNames } from "../desktop/interests.mjs";
+const PAGE_SIZE = 24;
 const initial = {
   sweden: false,
   abroad: false,
@@ -82,7 +84,16 @@ export function filters(j, f) {
     return false;
   if (f.days && (!j.posted || Date.now() - j.posted > 86400000 * f.days))
     return false;
-  if (f.level && j.experience.kind !== f.level) return false;
+  if (
+    f.level === "screened"
+      ? !j.experience.screened
+      : f.level === "unknown" && j.experience.screened
+        ? true
+        : f.level === "reviewed"
+          ? !j.experience.reviewed
+          : f.level && j.experience.kind !== f.level
+  )
+    return false;
   return true;
 }
 function sortJobs(rows, sort, prefs) {
@@ -164,6 +175,8 @@ function More({ value, set, close, apps, jobs }) {
           ["preferred", "Experience preferred"],
           ["required", "Experience required"],
           ["unknown", "Experience unknown"],
+          ["reviewed", "Reviewed"],
+          ["screened", "No experience cues"],
           ...(data.prefs.maxYears === -1 || apps
             ? [["senior", "Senior role"]]
             : []),
@@ -267,18 +280,19 @@ export function SourceBadges({ j, links = false }) {
   );
 }
 function JobCard({ j, selected, select, apps }) {
-  const tags = [
-    j.openApplication ? "Open application" : "",
-    j.experience.label,
-    j.mode,
-    j.type || j.category,
-    ...j.skills,
-  ]
-    .filter(Boolean)
+  const tags = (apps
+    ? [[j.stage, "status"], [j.mode, "work"]]
+    : [
+        [j.openApplication ? "Open application" : "", "open"],
+        [j.experience.label, j.experience.kind === "entry" && j.experience.years === 0 ? "entry" : "experience"],
+        [j.mode, "work"],
+        [j.type || j.category || j.skills[0], "type"],
+      ])
+    .filter(([label]) => label)
     .slice(0, 3);
   return (
     <article className={"job " + (selected ? "selected" : "")} onClick={select}>
-      <Logo name={j.company} />
+      <CompanyLogo company={j.company} />
       <div className="jobInfo">
         <button className="jobTitle" title={j.title} onClick={select}>
           {shortTitle(j)}
@@ -294,21 +308,17 @@ function JobCard({ j, selected, select, apps }) {
       </div>
       <Save j={j} />
       <SourceBadges j={j} />
-      <div className="tags">
-        {(apps ? [j.stage, j.mode] : tags).filter(Boolean).map((tag, i) => (
+      <div className="jobPills">
+        {tags.map(([label, kind]) => (
           <span
-            className={
-              tag === "Remote" ||
-              (!apps && i === 0 && j.experience.kind === "entry")
-                ? "green"
-                : tag === "Hybrid" ||
-                    (!apps && i === 0 && j.experience.kind === "preferred")
-                  ? "blue"
-                  : ""
-            }
-            key={i}
+            className="jobPill"
+            data-kind={kind}
+            data-mode={kind === "work" ? label.toLowerCase() : undefined}
+            data-level={kind === "experience" ? j.experience.kind : undefined}
+            title={label}
+            key={kind}
           >
-            {tag}
+            {label}
           </span>
         ))}
       </div>
@@ -365,7 +375,7 @@ function Notes({ j }) {
   );
 }
 export function Details({ j }) {
-  const { data, patch, toast } = useApp();
+  const { data, patch, toast, run } = useApp();
   const [tab, setTab] = useState("Overview"),
     [tailor, setTailor] = useState(false),
     [full, setFull] = useState();
@@ -377,7 +387,7 @@ export function Details({ j }) {
     <section className="detail panel">
       <div className="hero">
         <div className="row">
-          <Logo name={j.company} big />
+          <CompanyLogo company={j.company} big />
           <div className="company">
             <strong>{j.company}</strong>
             <span>
@@ -508,9 +518,26 @@ export function Details({ j }) {
             <SourceBadges j={j} links />
             <div className="experienceNote">
               <strong>{j.experience.label}</strong>
+              {j.experience.reviewed && (
+                <button
+                  className="text resetReview"
+                  onClick={() =>
+                    run(
+                      "resetExperience",
+                      { key: j.experience.key },
+                      "Review reset",
+                    )
+                  }
+                >
+                  {j.experience.local ? "Local AI" : "Reviewed"} · Reset
+                </button>
+              )}
               <div>
+                {j.experience.heading && <b>{j.experience.heading} · </b>}
                 {j.experience.evidence ||
-                  "No clear experience requirement found. Check the original listing."}
+                  (j.experience.noText
+                    ? "No description available for review. Check the original listing."
+                    : "No clear experience requirement found. Check the original listing.")}
               </div>
             </div>
             {!!j.skills.length && (
@@ -544,6 +571,15 @@ export function Details({ j }) {
     </section>
   );
 }
+function syncScrollFades(element) {
+  const max = Math.max(0, element.scrollHeight - element.clientHeight);
+  const position = Math.min(max, Math.max(0, element.scrollTop));
+  const size = 22;
+  const top = position <= 1 ? 0 : Math.min(size, position);
+  const bottom = max - position <= 1 ? 0 : Math.min(size, max - position);
+  element.style.setProperty("--feed-fade-top", top + "px");
+  element.style.setProperty("--feed-fade-bottom", bottom + "px");
+}
 export function Feed() {
   const { data, page, selected, setSelected, go, sourceView } = useApp(),
     apps = page === "Applications";
@@ -553,8 +589,7 @@ export function Feed() {
         : initial,
     ),
     [more, show] = useState(false),
-    [sort, order] = useState(apps ? "Last updated" : "Recommended"),
-    [limit, expand] = useState(60);
+    [sort, order] = useState(apps ? "Last updated" : "Recommended");
   const update = (k, v) => set({ ...f, [k]: v });
   const list = useRef(),
     search = useRef();
@@ -563,7 +598,7 @@ export function Feed() {
     const candidates = data.jobs.filter(
       (j) =>
         (apps ||
-          ((f.level === "unknown"
+          ((["unknown", "reviewed", "screened"].includes(f.level)
             ? j.relevant
             : f.allFromBoard && f.board
               ? j.active
@@ -590,15 +625,43 @@ export function Feed() {
     cursor?.id === selected && cursor.filters === f && cursor.sort === sort
       ? Math.min(cursor.index, rows.length - 1)
       : 0;
-  const current = rows[index < 0 ? fallback : index];
+  const currentIndex = index < 0 ? fallback : index;
+  const current = rows[currentIndex];
+  const pageNumber = Math.floor(Math.max(0, currentIndex) / PAGE_SIZE);
+  const pageCount = Math.ceil(rows.length / PAGE_SIZE);
+  const start = pageNumber * PAGE_SIZE;
+  const end = Math.min(start + PAGE_SIZE, rows.length);
+  const previousView = useRef({ f, sort });
+  const choosePage = (next) => {
+    const first = rows[next * PAGE_SIZE];
+    if (first) setSelected(first.id);
+  };
   useEffect(() => {
     if (current && current.id !== selected) setSelected(current.id);
     if (index >= 0) remember({ id: selected, index, filters: f, sort });
   }, [current, selected, index, f, sort]);
   useEffect(() => {
-    if (list.current) list.current.scrollTop = 0;
-    expand(60);
-  }, [f, sort]);
+    const prev = previousView.current;
+    previousView.current = { f, sort };
+    if (prev.f !== f || prev.sort !== sort) setSelected(rows[0]?.id || "");
+  }, [f, sort, rows, setSelected]);
+  useLayoutEffect(() => {
+    const element = list.current;
+    if (element) {
+      element.scrollTop = 0;
+      syncScrollFades(element);
+    }
+  }, [pageNumber, f, sort]);
+  useLayoutEffect(() => {
+    const element = list.current;
+    if (!element) return;
+    const updateFades = () => syncScrollFades(element);
+    const observer = new ResizeObserver(updateFades);
+    observer.observe(element);
+    if (element.lastElementChild) observer.observe(element.lastElementChild);
+    updateFades();
+    return () => observer.disconnect();
+  }, [rows, pageNumber]);
   useEffect(() => {
     const key = (e) => {
       if (document.querySelector("dialog[open]")) return;
@@ -612,16 +675,16 @@ export function Feed() {
         const i = rows.indexOf(current) + (e.key === "ArrowDown" ? 1 : -1);
         if (rows[i]) {
           setSelected(rows[i].id);
-          expand(Math.max(limit, i + 1));
-          requestAnimationFrame(() =>
-            list.current?.children[i]?.scrollIntoView({ block: "nearest" }),
-          );
+          if (Math.floor(i / PAGE_SIZE) === pageNumber)
+            requestAnimationFrame(() =>
+              list.current?.children[i % PAGE_SIZE]?.scrollIntoView({ block: "nearest" }),
+            );
         }
       }
     };
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
-  }, [rows, current, limit]);
+  }, [rows, current, pageNumber, setSelected]);
   const extras = [
     f.type,
     f.level,
@@ -790,6 +853,15 @@ export function Feed() {
           </button>
         </div>
       )}
+      {!apps &&
+        !f.hidden &&
+        ["unknown", "reviewed", "screened"].includes(f.level) && (
+          <ReviewBar
+            rows={rows}
+            view={f.level}
+            setView={(v) => update("level", v)}
+          />
+        )}
       <div className="split">
         <div className="left">
           <div className="results">
@@ -816,16 +888,8 @@ export function Feed() {
               onChange={order}
             />
           </div>
-          <div
-            className="jobList"
-            ref={list}
-            onScroll={(e) => {
-              const el = e.currentTarget;
-              if (el.scrollHeight - el.scrollTop - el.clientHeight < 350)
-                expand((v) => v + 60);
-            }}
-          >
-            {rows.slice(0, limit).map((j) => (
+          <div className="jobList" ref={list} onScroll={(e) => syncScrollFades(e.currentTarget)}>
+            {rows.slice(start, end).map((j) => (
               <JobCard
                 key={j.id}
                 j={j}
@@ -835,6 +899,17 @@ export function Feed() {
               />
             ))}
           </div>
+          {pageCount > 1 && (
+            <nav className="feedPager" aria-label="Job list pages">
+              <Button disabled={pageNumber === 0} onClick={() => choosePage(pageNumber - 1)}>
+                Previous
+              </Button>
+              <span aria-live="polite">{start + 1}–{end} of {rows.length}</span>
+              <Button disabled={pageNumber + 1 >= pageCount} onClick={() => choosePage(pageNumber + 1)}>
+                Next
+              </Button>
+            </nav>
+          )}
         </div>
         {current ? (
           <Details key={current.id} j={current} />

@@ -99,6 +99,8 @@ watch-names*
 !public/job-angler.png
 !docs/feed.png
 !docs/feed-dark.png
+!docs/feed-light.png
+!docs/sources.png
 !docs/map.png
 !docs/globe.png
 !docs/applications.png

@@ -1,0 +1,34 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs/promises");
+const os = require("node:os");
+const path = require("node:path");
+const { createLogoCache, pngSize } = require("../desktop/company-logos.cjs");
+const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9WlG5eQAAAAASUVORK5CYII=","base64");
+const native = {createFromBuffer: () => ({isEmpty: () => false, resize: () => ({toPNG:() => png})})};
+test("Known employer aliases share one request and a PNG persists across sessions", async () => {
+  const folder=await fs.mkdtemp(path.join(os.tmpdir(),"angler-icon-test-"));
+  let calls=0;
+  const request=async (url,host)=>{calls++;assert.equal(host,"www.advania.se");assert.equal(url,"https://www.advania.se/favicon.ico");return {body:png,url};};
+  const get=createLogoCache(folder,native,request);
+  const a=await Promise.all([get("Advania"),get("Advania Sverige AB"),get("Advania AB")]);
+  assert.equal(calls,1);
+  assert.match(a[0],/^data:image\/png;base64,/);
+  assert.ok(a.every(x=>x===a[0]));
+  const other=createLogoCache(folder,native,request);
+  assert.equal(await other("Advania"),a[0]);assert.equal(calls,1);
+  assert.equal(await other("https://127.0.0.1/x"),null);
+  assert.equal(await other("Unknown employer"),null);assert.equal(calls,1);
+});
+test("Missing or unusable logos have a local cooldown across sessions", async () => {
+  const folder=await fs.mkdtemp(path.join(os.tmpdir(),"angler-icon-test-"));
+  let calls=0;
+  const request=async (url)=>{calls++;return {body:Buffer.from("<html>not an icon</html>"),url};};
+  assert.equal(await createLogoCache(folder,native,request)("Spotify"),null);
+  assert.equal(calls,2);
+  assert.equal(await createLogoCache(folder,native,request)("Spotify AB"),null);
+  assert.equal(calls,2);
+  assert.equal(pngSize(Buffer.from("not PNG")),null);
+  const huge=Buffer.from(png);huge.writeUInt32BE(20000,16);
+  assert.equal(pngSize(huge),null);
+});

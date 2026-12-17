@@ -7,6 +7,7 @@ const { deduplicate } = require("./dedup.cjs");
 const { retention } = require("./retention.cjs");
 const { openApplication, tooOld } = require("./freshness.cjs");
 const { assess, allowed } = require("./experience.cjs");
+const { withReview, reviewTools } = require("./reviews.cjs");
 const { interests, defaultFields } = require("./interests.mjs");
 const {
   source,
@@ -129,29 +130,38 @@ function dbOpen(dir = folder, seed = true) {
     fallback;
   const write = (k, v) =>
     run("INSERT OR REPLACE INTO config VALUES(?,?)", k, JSON.stringify(v));
-  const transaction = (fn) => {
-    db.exec("BEGIN IMMEDIATE");
+  const transaction = (fn, readOnly = false) => {
+    db.exec(readOnly ? "BEGIN" : "BEGIN IMMEDIATE");
     try {
       let result = fn();
       db.exec("COMMIT");
       return result;
     } catch (e) {
       db.exec("ROLLBACK");
+      reviewQueue = null;
       throw e;
     }
   };
+  let reviewQueue;
   const age = retention(db, transaction);
   const cache = new Map();
   const experienceCache = new Map();
-  function experience(j) {
+  function experience(j, review) {
     const cached = experienceCache.get(j.id);
-    if (cached?.title === j.title && cached.description === j.description)
+    if (
+      cached?.title === j.title &&
+      cached.company === j.company &&
+      cached.description === j.description &&
+      cached.review === review
+    )
       return cached.value;
-    const value = assess(j);
+    const value = withReview(j, assess(j), review && JSON.parse(review));
     if (experienceCache.size > 18000) experienceCache.clear();
     experienceCache.set(j.id, {
       title: j.title,
+      company: j.company,
       description: j.description,
+      review,
       value,
     });
     return value;
@@ -247,7 +257,10 @@ function dbOpen(dir = folder, seed = true) {
       ...JSON.parse(row.state),
       found: row.found,
       category: classify(listing),
-      experience: experience(listing),
+      experience: experience(
+        listing,
+        get("SELECT data FROM experienceReviews WHERE job=?", listing.id)?.data,
+      ),
       drafts: JSON.parse(row.drafts),
     };
   };
@@ -282,21 +295,51 @@ function dbOpen(dir = folder, seed = true) {
       return job(id);
     });
   }
+  // Reuse the deduplicated queue between copying, previewing and saving.
+  // total_changes sees this connection's writes, data_version sees other clients.
+  const revision = () =>
+    get("SELECT total_changes() AS n").n +
+    "/" +
+    get("PRAGMA data_version").data_version;
+  // Review writes change experience only. Preserve the cached order for the next
+  // batch while holding the same database write lock that validated the cards.
+  function advance(keys) {
+    reviewQueue.jobs = reviewQueue.jobs.filter(
+      (j) => !keys.has(j.experience.key),
+    );
+    reviewQueue.version = revision();
+  }
+  function candidates() {
+    if (
+      !reviewQueue ||
+      reviewQueue.version !== revision() ||
+      Date.now() >= reviewQueue.until
+    )
+      list();
+    return reviewQueue.jobs;
+  }
   function list() {
-    const p = settings(),
-      now = Date.now();
-    age.sweep(now);
+    const now = Date.now();
+    if (!db.isTransaction) age.sweep(now);
+    const version = revision(),
+      p = settings();
+    let until = Infinity;
     const rows = all(
-      "SELECT j.id,j.data,j.state,j.found,(j.drafts!='{}') drafts,group_concat(l.board) sources,a.expires FROM jobs j LEFT JOIN jobAge a ON a.id=j.id LEFT JOIN links l ON l.job=j.id AND l.board IN(SELECT id FROM boards WHERE enabled=1) GROUP BY j.id HAVING sources IS NOT NULL OR j.state!='{}' OR j.drafts!='{}'",
+      "SELECT j.id,j.data,j.state,j.found,(j.drafts!='{}') drafts,group_concat(l.board) sources,a.expires,r.data review FROM jobs j LEFT JOIN jobAge a ON a.id=j.id LEFT JOIN experienceReviews r ON r.job=j.id LEFT JOIN links l ON l.job=j.id AND l.board IN(SELECT id FROM boards WHERE enabled=1) GROUP BY j.id HAVING sources IS NOT NULL OR j.state!='{}' OR j.drafts!='{}'",
     );
     const listings = rows.map(
-      ({ data, state, found, sources, drafts, expires }) => {
+      ({ data, state, found, sources, drafts, expires, review }) => {
         const j = JSON.parse(data);
         j.openApplication = j.manual ? openApplication(j) : expires === null;
         j.agedOut = !j.manual && expires === 0;
         j.category = classify(j);
-        const active = !!sources && (!j.deadline || j.deadline > now);
-        j.experience = experience(j);
+        const active =
+          !!sources &&
+          (expires == null || expires >= now) &&
+          (!j.deadline || j.deadline > now);
+        if (active)
+          until = Math.min(until, expires ?? Infinity, j.deadline || Infinity);
+        j.experience = experience(j, review);
         const relevant = active && interest(j, p);
         const matched = relevant && allowed(j.experience, p);
         const search = j.description.slice(0, 16000);
@@ -373,6 +416,11 @@ function dbOpen(dir = folder, seed = true) {
       },
     );
     const cards = deduplicate(listings, cache);
+    reviewQueue = {
+      version,
+      until,
+      jobs: cards.filter((j) => j.experience.key && !j.experience.reviewed),
+    };
     contentIds.clear();
     for (const j of cards)
       if (j.contentId && j.contentId !== j.id)
@@ -757,6 +805,7 @@ function dbOpen(dir = folder, seed = true) {
   }
   return {
     db,
+    ...reviewTools(db, candidates, transaction, settings, advance),
     importLinks(id, html) {
       const b = boards().find((b) => b.id === id && b.enabled);
       if (!b?.manual) throw Error("Choose an enabled browser source.");

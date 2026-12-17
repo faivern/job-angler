@@ -2,20 +2,21 @@
 
 Job Angler brings job boards together in one Windows app. It groups duplicate listings and alerts you when new jobs match your search.
 
-<a href="docs/feed-dark.png"><img src="docs/feed-dark.png" width="49%" alt="Job feed with a selected role and links to the boards that posted it"></a>
-<a href="docs/map.png"><img src="docs/map.png" width="49%" alt="Map showing where jobs are concentrated across Sweden"></a>
+<a href="docs/feed-dark.png"><img src="docs/feed-dark.png" width="49%" alt="Dark job feed with filters, color-coded experience badges, and a selected listing"></a>
+<a href="docs/feed-light.png"><img src="docs/feed-light.png" width="49%" alt="Light job feed with the same filters and selected listing"></a>
 
-Filter by experience, location, or field. Explore the map, bookmark jobs, and track applications. You can also use AI to tailor your résumé and cover letter.
+Filter by experience, location, or field. Explore the map, bookmark jobs, and track applications. The job feed is paginated, with locally cached logos for supported employers.
 
 <details>
-<summary>More screenshots · sample data</summary>
+<summary>More screenshots</summary>
 
-<a href="docs/applications.png"><img src="docs/applications.png" width="49%" alt="Applications with interview, applied, and preparing statuses"></a>
-<a href="docs/preferences.png"><img src="docs/preferences.png" width="49%" alt="Search preferences with Swedish job titles and ten fields of interest"></a>
-<a href="docs/refresh.png"><img src="docs/refresh.png" width="49%" alt="Fishing for jobs with source progress and fetched listings"></a>
-<a href="docs/globe.png"><img src="docs/globe.png" width="49%" alt="Interactive globe showing openings by city"></a>
+<a href="docs/applications.png"><img src="docs/applications.png" width="49%" alt="Application tracker with preparing, applied, and interview stages"></a>
+<a href="docs/map.png"><img src="docs/map.png" width="49%" alt="Map showing sample job locations across Sweden"></a>
+<a href="docs/sources.png"><img src="docs/sources.png" width="49%" alt="Connected source dashboard showing refresh status"></a>
 
 </details>
+
+All screenshots use fictional listings and application data.
 
 ## Install on Windows
 

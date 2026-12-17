@@ -681,6 +681,104 @@ async function main() {
       await page.getByLabel("IT support", { exact: true }).isChecked(),
       false,
     );
+    // Test a Dot round trip in the temporary workspace, without sharing data.
+    const reviewStore = dbOpen(home, false);
+    try {
+      reviewStore.toggle(b.id, true);
+      reviewStore.ingest(
+        b,
+        parse(
+          b,
+          JSON.stringify([
+            {
+              title: "Software Developer",
+              company: "Example",
+              location: "Lund",
+              url: "/review",
+              description: "This could be your first job after graduation.",
+            },
+            {
+              title: "Software Developer",
+              company: "Example",
+              location: "Paris",
+              url: "/other",
+              description: "Work with distributed systems.",
+            },
+          ]),
+        ),
+      );
+    } finally {
+      reviewStore.db.close();
+    }
+    await page.reload();
+    await loc("#launch").waitFor({ state: "detached" });
+    const jsonFile = path.join(home, "review.json");
+    await app.evaluate(({ clipboard, dialog }, filePath) => {
+      clipboard.writeText = (text) => {
+        globalThis.testClipboard = text;
+      };
+      dialog.showSaveDialog = async () => ({ filePath });
+    }, jsonFile);
+    await click("Experience unknown");
+    await click("Screened out");
+    await page.getByText("No experience cues or description").waitFor();
+    assert.match(await loc(".job").innerText(), /Paris/);
+    await click("Back to unknown");
+    await page.getByRole("checkbox", { name: "Sweden", exact: true }).check();
+    await click("Review with Dot");
+    if (process.env.SCOUT_REVIEW_PREVIEW)
+      await page
+        .locator("dialog[open]")
+        .screenshot({ path: process.env.SCOUT_REVIEW_PREVIEW + "-review.png" });
+    await click("Copy batch");
+    await page.getByText(/Copied 1 job with instructions/).waitFor();
+    const batch = JSON.parse(
+      await app.evaluate(() => globalThis.testClipboard),
+    );
+    assert.equal(batch.jobs.length, 1);
+    const job = batch.jobs[0];
+    assert.match(job.description, /graduation/);
+    await click("Save JSON");
+    await page.getByText(/Saved 1 job/).waitFor();
+    assert.deepEqual(JSON.parse(fs.readFileSync(jsonFile, "utf8")), batch);
+    await page.locator(".reviewFlow summary").click();
+    await click("Copy review config");
+    await page.getByText(/configuration copied/).waitFor();
+    assert.equal(
+      JSON.parse(await app.evaluate(() => globalThis.testClipboard)).mcpServers[
+        "job-angler-review"
+      ].env.SCOUT_REVIEW_ONLY,
+      "1",
+    );
+    await page
+      .getByLabel("Dot reply")
+      .fill(
+        JSON.stringify([
+          { key: job.key, kind: "entry", years: 0, evidence: job.description },
+        ]),
+      );
+    await click("Preview results");
+    await page.locator(".reviewList article").waitFor();
+    const choice = page.locator(".reviewList input");
+    await choice.uncheck();
+    assert.ok(
+      await page.getByRole("button", { name: "Save 0 reviews" }).isDisabled(),
+    );
+    await choice.check();
+    if (process.env.SCOUT_REVIEW_PREVIEW)
+      await page.locator("dialog[open]").screenshot({
+        path: process.env.SCOUT_REVIEW_PREVIEW + "-preview.png",
+      });
+    await click("Save 1 review");
+    await page
+      .getByText(/1 saved · 1 match/)
+      .first()
+      .waitFor();
+    await page.keyboard.press("Escape");
+    await click("Reviewed");
+    await click("Reviewed · Reset");
+    await click("Back to unknown");
+    await page.getByText("1 ready for review").waitFor();
     assert.deepEqual(errors, []);
     console.log(
       "Desktop checks passed for refresh progress, interruption, partial failure, startup, reduced motion, appearance, clipboard actions, map navigation, globe rotation, zoom, marker selection, filters, onboarding, tracking, notes, JSON, PDF export/import, MCP config, settings and source controls.",

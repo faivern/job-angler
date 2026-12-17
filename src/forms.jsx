@@ -959,8 +959,9 @@ export function AITools() {
         <p>
           Use Node.js 24+ and add this configuration to a trusted assistant that
           supports local MCP over stdio. It can search jobs, read notes, update
-          applications, manage drafts and add sources. No tool submits
-          applications.
+          applications, review experience, manage drafts and add sources. For
+          review-only access, open Job feed → Experience unknown → Review with
+          Dot. No tool submits applications.
         </p>
         <label className="check">
           <input

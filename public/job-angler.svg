@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <title>Job Angler — fishing rod and briefcase</title>
+  <defs>
+    <linearGradient id="glass" x1="0" x2="1" y1="0" y2="1">
+      <stop stop-color="#335b7c"/><stop offset=".48" stop-color="#193753"/><stop offset="1" stop-color="#102336"/>
+    </linearGradient>
+    <linearGradient id="rim" x1="0" x2="0.9" y1="0" y2="1">
+      <stop stop-color="#d8efff" stop-opacity=".85"/><stop offset=".55" stop-color="#8bbedf" stop-opacity=".27"/><stop offset="1" stop-color="#aad9ef" stop-opacity=".52"/>
+    </linearGradient>
+    <linearGradient id="case" x1="0" x2="0.8" y1="0" y2="1">
+      <stop stop-color="#e4faff"/><stop offset="1" stop-color="#a8d7e8"/>
+    </linearGradient>
+    <clipPath id="tile"><rect x="3" y="3" width="122" height="122" rx="28"/></clipPath>
+  </defs>
+  <rect x="3" y="3" width="122" height="122" rx="28" fill="url(#glass)"/>
+  <path clip-path="url(#tile)" d="M-1 48Q40 11 76 23t61 1v15Q111 49 73 38T-1 67Z" fill="#b9e8ff" fill-opacity=".09"/>
+  <rect x="3.8" y="3.8" width="120.4" height="120.4" rx="27.2" fill="none" stroke="url(#rim)" stroke-width="1.6"/>
+  <path d="M29 96l18-43c6-16 20-26 39-26" fill="none" stroke="#e9faff" stroke-width="7" stroke-linecap="round"/>
+  <path d="M29 96l8-19" fill="none" stroke="#7ee0c7" stroke-width="7" stroke-linecap="round"/>
+  <path d="M86 29v34" fill="none" stroke="#a9ddd9" stroke-width="3.8" stroke-linecap="round"/>
+  <path d="M77 72v-4a5 5 0 0 1 5-5h8a5 5 0 0 1 5 5v4" fill="none" stroke="#d7f4f3" stroke-width="4.8" stroke-linejoin="round"/>
+  <rect x="64" y="72" width="44" height="30" rx="7.5" fill="url(#case)"/>
+  <path d="M65 83.5c10 6 31 6 42 0" fill="none" stroke="#355e79" stroke-width="2.8" stroke-linecap="round"/>
+  <rect x="83" y="85" width="6" height="7" rx="1.6" fill="#28536c"/>
+</svg>

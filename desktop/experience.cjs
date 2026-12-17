@@ -175,6 +175,8 @@ function assess({ title = "", description = "" }) {
 }
 function allowed(e, p) {
   if (p.maxYears === -1) return true;
+  if (e.kind === "preferred" && e.years === null && e.reviewed)
+    return (p.minYears ?? 0) === 0;
   return (
     e.kind !== "senior" &&
     e.years !== null &&

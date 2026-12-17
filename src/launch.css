@@ -58,14 +58,14 @@
   height: 108px;
   overflow: hidden;
   border-radius: 24%;
-  background: linear-gradient(145deg, #266bff, #0b3fe3 54%, #0221b9);
+  background: transparent;
   box-shadow:
     inset 0 1px 2px #ffffff57,
     0 6px 12px #194ed41a,
     0 20px 34px -10px #0e4de768;
   animation: launchFloat 2.8s ease-in-out infinite;
 }
-.launchMark svg {
+.launchMark img {
   display: block;
   width: 100%;
   height: 100%;

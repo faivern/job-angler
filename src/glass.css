@@ -1,0 +1,512 @@
+/* Liquid Glass-inspired material for Electron. No external images or fonts. */
+:root {
+  --bg: light-dark(#dceaf6, #091323);
+  --ink: light-dark(#102139, #f1f7ff);
+  --muted: light-dark(#324a66, #c0cee1);
+  --sidebar-bg: light-dark(#e9f2fb, #132034);
+  --panel: light-dark(#f5f9fe, #17253a);
+  --control: light-dark(#f9fcff, #24354e);
+  --popup: light-dark(#f5faff, #1d2b42);
+  --accent: light-dark(#174a8b, #b5e3ff);
+  --soft: light-dark(#d6e8fa, #254a68);
+  --border: light-dark(#879fb960, #9fbad14d);
+  --glass-edge: light-dark(#ffffffee, #a5c9ed65);
+  --glass-specular: light-dark(#fff, #d6edffad);
+  --glass-tint: light-dark(#f7fbff5c, #12203973);
+  --glass-shadow: light-dark(#25457330, #01061480);
+  --glass-lens:
+    inset 0 1px 0 var(--glass-specular),
+    inset 1px 0 1px light-dark(#ffffff98, #9bceff48),
+    inset 0 -1px 0 light-dark(#6c92b647, #85b7e06e),
+    0 7px 22px var(--glass-shadow);
+  --glass-material:
+    linear-gradient(155deg, light-dark(#ffffff68, #a7d6ff26), transparent 38%, transparent 72%, light-dark(#c1d9f44f, #79aee120)),
+    var(--glass-tint);
+  --glass-reading: light-dark(#f7fbffdf, #142238e8);
+  --glass-wave: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%201600%201000%22%20preserveAspectRatio%3D%22xMidYMin%20slice%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22a%22%20x1%3D%220%22%20x2%3D%221%22%20y1%3D%220%22%20y2%3D%221%22%20gradientUnits%3D%22objectBoundingBox%22%3E%3Cstop%20stop-color%3D%22%234f82ae%22%20stop-opacity%3D%22.04%22%2F%3E%3Cstop%20offset%3D%22.54%22%20stop-color%3D%22%2399c8ed%22%20stop-opacity%3D%22.55%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23e1edff%22%20stop-opacity%3D%22.1%22%2F%3E%3C%2FlinearGradient%3E%3ClinearGradient%20id%3D%22b%22%20x1%3D%220%22%20x2%3D%221%22%20y1%3D%220%22%20y2%3D%221%22%20gradientUnits%3D%22objectBoundingBox%22%3E%3Cstop%20stop-color%3D%22%2365c8cd%22%20stop-opacity%3D%22.25%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23203563%22%20stop-opacity%3D%22.15%22%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Cpath%20fill%3D%22url(%23a)%22%20d%3D%22M-70%20345C230%20282%20270%2057%20678%2071c302%2010%20474%20168%20983-109v258c-379%20249-698-28-971-13C345%20226%20420%20393-65%20517Z%22%2F%3E%3Cpath%20fill%3D%22url(%23b)%22%20d%3D%22M-64%20585c399%2035%20550-314%20918-295%20285%2014%20496%20135%20807%2035v205C1280%20688%201144%20488%20862%20478%20497%20464%20292%20751-64%20747Z%22%2F%3E%3Cpath%20fill%3D%22none%22%20stroke%3D%22%23e0f3ff%22%20stroke-opacity%3D%22.23%22%20stroke-width%3D%222%22%20d%3D%22M-40%20366C237%20301%20300%20112%20673%20113c332%201%20555%20159%20954-105%22%2F%3E%3C%2Fsvg%3E");
+}
+.app {
+  isolation: isolate;
+  background:
+    var(--glass-wave) center top / cover no-repeat,
+    radial-gradient(ellipse at 2% 28%, light-dark(#b6d2f2, #335984), transparent 52%),
+    radial-gradient(ellipse at 88% 2%, light-dark(#8eb9e6, #294a6b), transparent 57%),
+    radial-gradient(ellipse at 69% 110%, light-dark(#8ebbd5, #133a4d), transparent 68%),
+    var(--bg);
+}
+.app > aside,
+.app > main > header,
+.app .query,
+.glassMetric {
+  background: var(--glass-material);
+  border: 1px solid var(--glass-edge);
+  box-shadow: var(--glass-lens);
+  backdrop-filter: blur(20px) saturate(155%);
+}
+.app > aside {
+  margin: 13px 0 13px 13px;
+  padding-inline: 9px;
+  border-radius: 24px;
+}
+.app > aside .brand { font-size: clamp(17px, 1.65vw, 23px); }
+.app > aside .brand img { width: 30px; height: 30px; }
+.app > aside .group, .app > main > header .subtitle { color: var(--muted); }
+.app > aside .nav { color: var(--ink); border-radius: 13px; }
+.app > aside .nav.active {
+  color: var(--ink);
+  background: light-dark(#f9fdff84, #a1cfff36);
+  box-shadow: inset 0 1px 0 var(--glass-specular), 0 3px 11px var(--glass-shadow);
+}
+.app > aside .nav:not(.active):hover,
+.app > aside .profile:hover { background: light-dark(#ffffff5c, #a8c8f125); }
+.app > aside .profile { border-radius: 13px; }
+.app > main > header {
+  padding: 10px 13px 10px 17px;
+  border-radius: 23px;
+  margin: 1px 0 13px;
+  position: relative;
+  z-index: 4;
+}
+.app > main > header .ghost { border-radius: 50%; }
+.app > main > header .primary {
+  border-radius: 999px;
+  background: light-dark(#f7fcffda, #c6e8ffe0);
+  border-color: var(--glass-specular);
+  color: #14324f;
+  box-shadow: inset 0 1px 0 #ffffffc0, 0 3px 12px #16334b35;
+}
+.app .query {
+  position: relative;
+  z-index: 3;
+  padding: 5px 6px;
+  border-radius: 20px;
+  margin-bottom: 12px;
+}
+.app .query .input, .app .query .trigger, .app .query > .btn {
+  border-color: transparent;
+  border-radius: 14px;
+  background: light-dark(#f8fcff5c, #14213760);
+  box-shadow: none;
+}
+.app .query .input:focus-within, .app .query .trigger:hover, .app .query .open {
+  border-color: var(--glass-specular);
+  background: light-dark(#ffffffb5, #2b456bdb);
+}
+.app .query .on .trigger, .app .query .on.btn {
+  border-color: var(--glass-specular);
+  background: light-dark(#ffffffa6, #315c83bb);
+  color: var(--accent);
+}
+.app .query input::placeholder { color: var(--muted); }
+.app .experienceBar { gap: 7px; }
+.app .feedAreas { gap: 8px; }
+.app .feedAreas select {
+  max-width: 154px;
+  padding: 4px 7px;
+  border: 1px solid var(--glass-edge);
+  border-radius: 8px;
+  font-size: 12px;
+  background: var(--control);
+  color: var(--ink);
+}
+.app .panel, .app .job {
+  background: var(--glass-reading);
+  border: 1px solid var(--glass-edge);
+  border-radius: 17px;
+  box-shadow: inset 0 1px 0 var(--glass-highlight, #ffffff35), 0 4px 14px var(--glass-shadow);
+}
+.app .detail.panel { backdrop-filter: blur(13px); }
+.app .job.selected {
+  border-color: var(--accent);
+  background: light-dark(#e5f1fcf5, #233e59f5);
+  box-shadow: inset 0 1px 0 var(--glass-specular), 0 3px 14px var(--glass-shadow);
+}
+.app .job:hover { border-color: var(--accent); }
+.app .glassMetric:focus-visible, .app .nav:focus-visible,
+.app .jobTitle:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.glassOverview {
+  display: grid;
+  flex: none;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 11px;
+  margin-bottom: 13px;
+}
+.glassMetric {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  text-align: left;
+  padding: 10px 12px;
+  gap: 9px;
+  color: var(--ink);
+  border-radius: 17px;
+}
+button.glassMetric:hover {
+  background: light-dark(#f9fcffb0, #3e668bc0);
+  border-color: var(--glass-specular);
+}
+.glassMetricIcon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 35px;
+  height: 35px;
+  border-radius: 11px;
+  color: var(--ink);
+  border: 1px solid var(--glass-edge);
+  background: linear-gradient(150deg, light-dark(#ffffffbc, #bfdfff43), light-dark(#bdd9f469, #5c99d14a));
+  box-shadow: inset 0 1px 0 var(--glass-specular);
+}
+.glassMetricIcon svg { width: 16px; height: 16px; }
+.glassMetricText { min-width: 0; display: grid; gap: 3px; }
+.glassMetricText strong {
+  font-size: clamp(18px, 1.5vw, 23px);
+  line-height: 1.05;
+  letter-spacing: -.4px;
+  font-variant-numeric: tabular-nums;
+}
+.glassMetricText > span { font-size: 11px; line-height: 1.25; color: var(--muted); }
+@media (max-width: 1120px) {
+  .glassOverview { gap: 8px; }
+  .glassMetric { padding: 8px; gap: 7px; }
+  .glassMetricIcon { width: 29px; height: 29px; }
+  .app > main > header { padding: 8px 10px; }
+}
+@media (max-height: 720px) {
+  .glassOverview, .app > main > header, .app .query { margin-bottom: 8px; }
+}
+@media (prefers-reduced-transparency: reduce), (forced-colors: active) {
+  .app { background: var(--bg); }
+  .app > aside, .app > main > header, .app .query, .app .panel, .app .job, .glassMetric {
+    background: var(--panel);
+    backdrop-filter: none;
+    box-shadow: none;
+    border-color: var(--border);
+  }
+  .app .job.selected { background: var(--soft); border-color: var(--accent); box-shadow: none; }
+}
+
+/* One control family across the feed, workspace, and dialogs. */
+:root {
+  --control: light-dark(#dbebf9db, #263d56d4);
+  --popup: light-dark(#e4effbf5, #1d334bf7);
+  --glass-control: light-dark(#dcecf4a8, #789dc226);
+  --glass-control-hover: light-dark(#c8e0f3db, #84adda40);
+  --glass-control-edge: light-dark(#6892b86b, #b6d6f04a);
+  --glass-control-glint: light-dark(#f0f9ffbb, #cce8ff3b);
+  --glass-action: light-dark(#b5d7f0db, #376691c4);
+  --glass-action-hover: light-dark(#a6cde9f2, #4779a8da);
+  --glass-action-ink: light-dark(#133e65, #edf8ff);
+  --glass-chip: light-dark(#c7e1f29c, #7a9cbb29);
+  --glass-danger: light-dark(#f4c8d0bc, #9b425778);
+  --glass-danger-ink: light-dark(#8a2338, #ffdbdf);
+  accent-color: var(--accent);
+}
+.app > main > header,
+.app .query,
+.glassMetric {
+  border-color: light-dark(#91b7d5a8, #adc9e461);
+}
+.app > main > header .primary,
+.app .btn.primary,
+dialog .btn.primary {
+  color: var(--glass-action-ink);
+  background: linear-gradient(160deg, var(--glass-control-glint), transparent 67%), var(--glass-action);
+  border: 1px solid var(--glass-control-edge);
+  box-shadow: inset 0 1px 0 var(--glass-control-glint), 0 3px 9px var(--glass-shadow);
+  border-radius: 999px;
+}
+.app > main > header .primary:hover:not(:disabled),
+.app .btn.primary:hover:not(:disabled),
+dialog .btn.primary:hover:not(:disabled) {
+  color: var(--glass-action-ink);
+  background: var(--glass-action-hover);
+  border-color: var(--accent);
+}
+.app .btn:not(.primary):not(.danger),
+.app .query .input, .app .query .trigger, .app .query > .btn,
+.app .status .trigger, .app .results .trigger,
+.app .sourceFilters input, .app .sourceFilters select,
+.app .field input, .app .field select, .app textarea,
+dialog .btn:not(.primary):not(.danger), dialog .field input,
+dialog .field select, dialog input[type="search"], dialog textarea {
+  background: var(--glass-control);
+  color: var(--ink);
+  border: 1px solid var(--glass-control-edge);
+  border-radius: 12px;
+  box-shadow: inset 0 1px 0 var(--glass-control-glint);
+}
+.app .btn.ai, dialog .btn.ai { color: var(--accent); }
+.app .btn.ai svg, .app .btn.ghost svg, .app .status .trigger svg,
+.app .query .trigger svg { color: var(--accent); }
+.app .btn:not(.primary):not(.danger):hover:not(:disabled),
+.app .query .input:focus-within, .app .query .trigger:hover,
+.app .query .open, .app .status .trigger:hover, .app .results .trigger:hover,
+dialog .btn:not(.primary):not(.danger):hover:not(:disabled) {
+  background: var(--glass-control-hover);
+  border-color: var(--accent);
+}
+.app > main > header .btn.ghost, dialog .modalHead .btn.ghost {
+  border-radius: 50%;
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+}
+.app > main > header .btn.ghost:hover:not(:disabled),
+dialog .modalHead .btn.ghost:hover:not(:disabled) {
+  background: var(--glass-control-hover);
+  border-color: var(--glass-control-edge);
+}
+.app > main > header .btn, .app .actions .btn { font-weight: 630; }
+.app .query .on .trigger, .app .query .on.btn,
+.app .experienceBar button[aria-pressed="true"]:not(.text) {
+  color: var(--glass-action-ink);
+  background: var(--glass-action);
+  border-color: var(--glass-control-edge);
+}
+.app .btn.danger, dialog .btn.danger {
+  color: var(--glass-danger-ink);
+  background: var(--glass-danger);
+  border: 1px solid var(--glass-control-edge);
+  border-radius: 12px;
+}
+.app .count, .app .pill, .app .feedAreas span,
+.app .tags span, .app .job .tags span:first-child,
+.app .fetchBadge, .app .fetchBadge.off {
+  color: var(--ink);
+  background: var(--glass-chip);
+  border-radius: 999px;
+}
+.app .tags span.green, .app .job .tags span.green:first-child {
+  color: light-dark(#125747, #afdfce);
+  background: light-dark(#c3e3daab, #40766551);
+}
+.app .tags span.blue, .app .job .tags span.blue:first-child {
+  color: var(--glass-action-ink);
+  background: var(--glass-chip);
+}
+.app .feedAreas input[type="checkbox"] { accent-color: var(--accent); }
+.app .experienceNote, .app .coverage, dialog .callout {
+  background: var(--glass-chip);
+  color: var(--ink);
+  border: 1px solid var(--glass-control-edge);
+  border-radius: 13px;
+}
+.app .tabs.under { border-color: var(--glass-control-edge); }
+.app .tabs > button.current { color: var(--accent); }
+.app .menu, dialog, .selectionMenu {
+  color: var(--ink);
+  background: linear-gradient(150deg, var(--glass-control-glint), transparent 55%), var(--popup);
+  border: 1px solid var(--glass-control-edge);
+  box-shadow: inset 0 1px 0 var(--glass-control-glint), 0 12px 30px var(--glass-shadow);
+  border-radius: 15px;
+}
+.app .menu button, .selectionMenu button { border-radius: 9px; color: var(--ink); }
+.app .menu button:hover, .app .menu button.chosen, .selectionMenu button:hover {
+  background: var(--glass-control-hover);
+}
+dialog::backdrop {
+  background: light-dark(#284f7952, #030c1bab);
+  backdrop-filter: blur(7px);
+}
+.app .btn:focus-visible, .app .trigger:focus-visible,
+dialog .btn:focus-visible, dialog input:focus-visible, dialog select:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+@media (prefers-reduced-transparency: reduce) {
+  :root {
+    --glass-control: light-dark(#e0edf7, #283c52);
+    --glass-control-hover: light-dark(#cfe2f3, #365370);
+    --glass-action: light-dark(#bcd9ee, #365e83);
+    --glass-action-hover: light-dark(#a9cde8, #4777a3);
+    --glass-chip: light-dark(#d7e8f4, #2c435a);
+  }
+  dialog::backdrop { backdrop-filter: none; }
+}
+@media (forced-colors: active) {
+  .app .btn, .app .trigger, dialog .btn, .app .query .input {
+    border: 1px solid ButtonText;
+    box-shadow: none;
+  }
+}
+
+
+/* Job cards, employer marks, and bounded browsing. */
+.app .jobList { flex: 1 1 auto; scrollbar-width: thin; }
+.app .jobPills {
+  display: flex;
+  align-items: center;
+  grid-column: 1 / 4;
+  gap: 6px;
+  min-width: 0;
+  margin-right: 64px;
+  overflow: hidden;
+}
+.app .jobPill {
+  min-width: 0;
+  padding: 3px 8px;
+  border: 1px solid var(--glass-control-edge);
+  border-radius: 999px;
+  background: var(--glass-control);
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 580;
+  line-height: 1.28;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  box-shadow: inset 0 1px 0 var(--glass-control-glint);
+}
+.app .jobPill:first-child { flex: 0 1 auto; color: var(--ink); }
+.app .jobPill[data-kind="entry"] { color: var(--glass-action-ink); background: var(--glass-action); }
+.app .jobPill[data-kind="work"], .app .jobPill[data-kind="status"] { color: var(--glass-action-ink); }
+.app .jobPill[data-kind="entry"]::before {
+  content: "";
+  display: inline-block;
+  vertical-align: 2px;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  margin-right: 5px;
+  background: currentColor;
+}
+.app .companyLogo {
+  display: grid;
+  place-items: center;
+  width: 43px;
+  height: 43px;
+  flex: none;
+  border: 1px solid var(--glass-control-edge);
+  border-radius: 12px;
+  background: var(--glass-control);
+  box-shadow: inset 0 1px 0 var(--glass-control-glint);
+  overflow: hidden;
+  color: var(--muted);
+}
+.app .companyLogo.big { width: 54px; height: 54px; border-radius: 15px; }
+.app .companyLogo img { width: 65%; height: 65%; object-fit: contain; }
+.app .companyLogo svg { width: 16px; height: 16px; opacity: .8; }
+.app .companyLogo.big svg { width: 20px; height: 20px; }
+.app .feedPager {
+  flex: none;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 5px;
+  margin-top: 5px;
+  padding-top: 5px;
+  border-top: 1px solid var(--glass-control-edge);
+  color: var(--muted);
+  font-size: 12px;
+}
+.app .feedPager .btn { height: 31px; min-width: 67px; padding-inline: 8px; font-size: 12px; }
+.app .feedPager span { white-space: nowrap; font-variant-numeric: tabular-nums; }
+@media (max-width: 1320px) {
+  .app .companyLogo:not(.big) { width: 39px; height: 39px; }
+  .app .jobPills { gap: 5px; }
+  .app .jobPill { padding-inline: 6px; }
+}
+@media (max-width: 1160px) {
+  .app .jobPill[data-kind="type"]:nth-child(3) { display: none; }
+}
+
+/* Edge fades go only on the list; keep the track in its own unmasked strip. */
+.app .jobList {
+  --feed-scrollbar: 11px;
+  --feed-fade-top: 0px;
+  --feed-fade-bottom: 0px;
+  padding-inline-end: 8px;
+  scrollbar-color: auto;
+  scrollbar-width: auto;
+  scrollbar-gutter: stable;
+  scroll-padding-block: 22px;
+  mask-image:
+    linear-gradient(to bottom, transparent 0, #000 var(--feed-fade-top),
+      #000 calc(100% - var(--feed-fade-bottom)), transparent 100%),
+    linear-gradient(#000, #000);
+  mask-size: calc(100% - var(--feed-scrollbar)) 100%, var(--feed-scrollbar) 100%;
+  mask-position: left top, right top;
+  mask-repeat: no-repeat;
+  mask-composite: add;
+}
+.app .jobList::-webkit-scrollbar { width: var(--feed-scrollbar); }
+.app .jobList::-webkit-scrollbar-track,
+.app .jobList::-webkit-scrollbar-corner { background: transparent; }
+.app .jobList::-webkit-scrollbar-button { display: none; }
+.app .jobList::-webkit-scrollbar-thumb {
+  border: 2px solid transparent;
+  border-radius: 999px;
+  background: linear-gradient(to bottom, light-dark(#6187abaf, #afccef88), light-dark(#45698790, #7d9bbcb0)) padding-box;
+}
+.app .jobList::-webkit-scrollbar-thumb:hover {
+  background: light-dark(#375d86, #b6d2ee) padding-box;
+}
+
+/* Color signals purpose, rather than turning every chip blue. */
+:root {
+  --mint-fill: light-dark(#bcdfd0cb, #377b6d49);
+  --mint-ink: light-dark(#174f42, #b5f0d7);
+  --mint-edge: light-dark(#45887865, #83d2b579);
+  --violet-fill: light-dark(#ddd1efd2, #8066b053);
+  --violet-ink: light-dark(#4e3670, #e0ccfa);
+  --violet-edge: light-dark(#866aa86c, #b9a2df75);
+  --blue-fill: light-dark(#c2ddf3ce, #588dc052);
+  --blue-ink: light-dark(#214b73, #c0e0ff);
+  --blue-edge: light-dark(#6498c175, #8cbbea77);
+  --amber-fill: light-dark(#f0dfb8d9, #ad7a374f);
+  --amber-ink: light-dark(#634715, #ffdb9c);
+  --amber-edge: light-dark(#a5823f68, #ddb66e77);
+}
+.app .jobPill[data-kind="entry"],
+.glassMetric[data-tone="mint"] {
+  --tone-fill: var(--mint-fill); --tone-ink: var(--mint-ink); --tone-edge: var(--mint-edge);
+}
+.app .jobPill[data-kind="type"],
+.app .jobPill[data-kind="experience"][data-level="preferred"],
+.glassMetric[data-tone="violet"] {
+  --tone-fill: var(--violet-fill); --tone-ink: var(--violet-ink); --tone-edge: var(--violet-edge);
+}
+.app .jobPill[data-kind="status"],
+.app .jobPill[data-kind="work"],
+.glassMetric[data-tone="blue"] {
+  --tone-fill: var(--blue-fill); --tone-ink: var(--blue-ink); --tone-edge: var(--blue-edge);
+}
+.app .jobPill[data-kind="open"],
+.app .jobPill[data-kind="experience"][data-level="required"],
+.glassMetric[data-tone="amber"] {
+  --tone-fill: var(--amber-fill); --tone-ink: var(--amber-ink); --tone-edge: var(--amber-edge);
+}
+.app .jobPill[data-kind] {
+  background: linear-gradient(155deg, var(--glass-control-glint), transparent 64%), var(--tone-fill, var(--glass-control));
+  border-color: var(--tone-edge, var(--glass-control-edge));
+  color: var(--tone-ink, var(--ink));
+}
+.app .job .sourceBadges > span {
+  color: var(--muted);
+  border-color: var(--glass-control-edge);
+  border-radius: 999px;
+  background: var(--glass-control);
+}
+.glassMetric[data-tone] {
+  border-color: var(--tone-edge);
+  background: linear-gradient(153deg, var(--glass-control-glint), transparent 69%), var(--tone-fill);
+}
+button.glassMetric[data-tone]:hover {
+  background: linear-gradient(153deg, var(--glass-control-glint), transparent 69%), color-mix(in srgb, var(--tone-fill) 88%, var(--tone-edge));
+  border-color: var(--tone-edge);
+}
+.glassMetric[data-tone] .glassMetricIcon {
+  color: var(--tone-ink);
+  border-color: var(--tone-edge);
+  background: linear-gradient(145deg, var(--glass-control-glint), transparent 67%), var(--tone-fill);
+}
+@media (prefers-reduced-transparency: reduce), (forced-colors: active) {
+  .app .jobList { mask-image: none; }
+  .glassMetric[data-tone] {
+  border-color: var(--tone-edge); background: var(--panel); }
+}
+@media (forced-colors: active) {
+  .app .jobList::-webkit-scrollbar-thumb { background: ButtonText padding-box; }
+}

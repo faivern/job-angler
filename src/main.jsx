@@ -9,6 +9,8 @@ import { isPending, isTracked } from "../desktop/stages.mjs";
 import { createRoot } from "react-dom/client";
 import "@fontsource-variable/inter/index.css";
 import "./styles.css";
+import "./glass.css";
+import { GlassOverview } from "./GlassOverview";
 import {
   BriefcaseBusiness,
   Layers,
@@ -95,6 +97,50 @@ async function revealWorkspace() {
   }
 }
 
+function ReviewMeter({ status: s }) {
+  const { run } = React.useContext(Ctx);
+  const action = s.error ? "Retry" : s.enabled ? "Pause" : "Resume";
+  return (
+    <section
+      className="reviewMeter"
+      title={
+        s.error || "Reviews experience on this computer across all locations"
+      }
+    >
+      <div className="row">
+        <Sparkles />
+        Local AI
+        <div className="spacer" />
+        <button
+          className="text"
+          onClick={() =>
+            run("autoReview", { enabled: !s.enabled || !!s.error })
+          }
+        >
+          {action}
+        </button>
+      </div>
+      <small>
+        {s.error
+          ? "Review stopped"
+          : !s.enabled
+            ? "Review paused"
+            : s.running
+              ? "Reviewing " + s.done + " / " + s.total
+              : s.done
+                ? s.done + " checked · " + s.matched + " in range"
+                : "All caught up"}
+      </small>
+      {s.running && (
+        <progress
+          aria-label="Experience reviews"
+          max={s.total}
+          value={s.done}
+        />
+      )}
+    </section>
+  );
+}
 function App() {
   const [data, set] = useState(null),
     [page, route] = useState("Job feed"),
@@ -156,6 +202,27 @@ function App() {
   useEffect(() => {
     reload().catch((e) => notify({ text: e.message, error: true }));
     const off = window.jobAngler.listen((e) => {
+      if (e.reviewStatus)
+        set((old) => {
+          if (!old) return old;
+          const changes = new Map(e.changes.map((c) => [c.key, c]));
+          return {
+            ...old,
+            reviewStatus: e.reviewStatus,
+            jobs: !changes.size
+              ? old.jobs
+              : old.jobs.map((j) => {
+                  const c = changes.get(j.experience.key);
+                  return c
+                    ? {
+                        ...j,
+                        experience: c.experience,
+                        matched: c.matched && j.relevant,
+                      }
+                    : j;
+                }),
+          };
+        });
       if (e.refresh) reload();
       if ("busy" in e) set((old) => (old ? { ...old, busy: e.busy } : old));
       if (e.select) selectNotification(e.select);
@@ -220,6 +287,14 @@ function App() {
   const ready = !!data || !!msg;
   // Filter after duplicate grouping, without changing stored bookmarks or notes.
   const pending = useMemo(() => data?.jobs.filter(isPending), [data?.jobs]);
+  const matchCount = useMemo(
+    () => pending?.filter((job) => job.matched && !job.hidden).length ?? 0,
+    [pending],
+  );
+  const trackedCount = useMemo(
+    () => data?.jobs.filter(isTracked).length ?? 0,
+    [data?.jobs],
+  );
   const applications = useMemo(
     () => data?.jobs.filter((j) => isTracked(j) || (j.saved && !j.hidden)),
     [data?.jobs],
@@ -318,6 +393,9 @@ function App() {
           {nav("Sources", Layers, boards.length)}
           {nav("Documents", Files)}
           {nav("AI tools", Sparkles)}
+          {data.reviewStatus?.installed && (
+            <ReviewMeter status={data.reviewStatus} />
+          )}
           <div className="spacer" />
           {!prefs.setup && (
             <button className="setup" onClick={setup}>
@@ -401,6 +479,16 @@ function App() {
               Add source
             </Button>
           </header>
+          {page === "Job feed" && (
+            <GlassOverview
+              matches={matchCount}
+              tracked={trackedCount}
+              sources={enabled.length}
+              unread={unread}
+              go={go}
+              openAlerts={() => open("alerts")}
+            />
+          )}
           <React.Suspense fallback={<div role="status">Loading map…</div>}>
             <View key={page + epoch} />
           </React.Suspense>

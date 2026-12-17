@@ -557,6 +557,7 @@ module.exports = {
   parse,
   collect,
   safeUrl,
+  lookupPublic: lookup,
   plain,
   download,
   route,
