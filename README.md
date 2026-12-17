@@ -2,8 +2,7 @@
 
 Job Angler brings job boards together in one Windows app. It groups duplicate listings and alerts you when new jobs match your search.
 
-<a href="docs/feed-dark.png"><img src="docs/feed-dark.png" width="49%" alt="Dark job feed with filters, color-coded experience badges, and a selected listing"></a>
-<a href="docs/feed-light.png"><img src="docs/feed-light.png" width="49%" alt="Light job feed with the same filters and selected listing"></a>
+<a href="docs/feed-light.png"><img src="docs/feed-light.png" width="100%" alt="Light-mode job feed with filters, color-coded experience badges, and a selected listing"></a>
 
 Filter by experience, location, or field. Explore the map, bookmark jobs, and track applications. The job feed is paginated, with locally cached logos for supported employers.
 
@@ -16,7 +15,7 @@ Filter by experience, location, or field. Explore the map, bookmark jobs, and tr
 
 </details>
 
-All screenshots use fictional listings and application data.
+All showcase screenshots are in light mode and use fictional listings and application data.
 
 ## Install on Windows
 

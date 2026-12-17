@@ -12,7 +12,7 @@ If you have the portable build, keep its files together and open **Job Angler.ex
 4. Use **Ctrl K** for search and the arrow keys to browse. Bookmark interesting roles. The status menu on each listing moves applications from preparation through interview and offer. Notes and drafts stay with the posting.
 5. Choose **Tailor with AI**, review both drafts and save. Export the active document as PDF or text. **Apply now** opens the employer’s page. Submission and status changes remain under your control.
 
-Use the moon or sun in the header to switch themes. In **Settings → Appearance**, choose **System** to follow Windows, or set **Light** or **Dark** independently. The app saves the choice locally and applies it to the startup screen. [Preview light mode](feed.png).
+Use the moon or sun in the header to switch themes. In **Settings → Appearance**, choose **System** to follow Windows, or set **Light** or **Dark** independently. The app saves the choice locally and applies it to the startup screen. [Preview light mode](feed-light.png).
 
 ## Refreshing jobs
 
